@@ -483,9 +483,8 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
   const finalStreams = [];
   let totalCount = 0;
 
-  const streamName = isVercel ? 'TACIT STR (Vercel)' : 'TACIT STR';
   for (const s of streams) {
-    s.name = streamName;
+    s.name = 'TACIT STR';
 
     const prov = s.provider || 'web_other';
     providerCounts[prov] = (providerCounts[prov] || 0);

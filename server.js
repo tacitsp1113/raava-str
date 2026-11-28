@@ -29,7 +29,7 @@ app.get('/:configuration/manifest.json', (req, res) => {
   const customManifest = {
     ...manifest,
     id: isVercel ? 'org.tacit.str.vercel' : 'org.tacit.str',
-    name: isVercel ? 'TACIT STR (Vercel)' : 'TACIT STR',
+    name: 'TACIT STR',
     description: `⚡ Servidor ${serverTag} · [${qInfo}] · ${streamInfo}`
   };
   res.setHeader('Access-Control-Allow-Origin', '*');
