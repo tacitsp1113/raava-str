@@ -16,22 +16,48 @@ app.get('/logo.png', (req, res) => {
 
 // --- ENDPOINTS CONFIGURABLES DE STREMIO ---
 
+function checkIsVercel(req) {
+  const host = (req.headers['x-forwarded-host'] || req.get('host') || '').toLowerCase();
+  return host.includes('vercel.app') || process.env.VERCEL === '1';
+}
+
+function getCustomManifest(isVercel, qInfo = null, streamInfo = null) {
+  const name = isVercel ? 'TACIT ANIME' : 'TACIT CINEMA';
+  const id = isVercel ? 'org.tacit.str.vercel' : 'org.tacit.str';
+  let description = isVercel
+    ? '⛩️ Especialidades: Anime, Doramas, Donghua y Retro · Streaming Directo HTTPS'
+    : '🎬 Principal: Hollywood, Estrenos y Series Top · Streaming Directo HTTPS';
+
+  if (qInfo && streamInfo) {
+    const serverTag = isVercel ? 'Vercel ⚡' : 'Render ☁️';
+    description = `⚡ Servidor ${serverTag} · [${qInfo}] · ${streamInfo}`;
+  }
+
+  return {
+    ...manifest,
+    id,
+    name,
+    description
+  };
+}
+
+// Endpoint de Manifiesto Base: /manifest.json
+app.get('/manifest.json', (req, res) => {
+  const isVercel = checkIsVercel(req);
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.json(getCustomManifest(isVercel));
+});
+
 // Endpoint de Manifiesto Configurado: /:configuration/manifest.json
 app.get('/:configuration/manifest.json', (req, res) => {
   const config = parseConfig(req.params.configuration);
-  const host = req.get('host') || '';
-  const isVercel = host.includes('vercel.app') || process.env.VERCEL === '1';
+  const isVercel = checkIsVercel(req);
 
   const qInfo = (config.qualities || ['1080p']).map(q => q.toUpperCase()).join(' · ');
   const streamInfo = `máx ${config.maxTotalWebStreams || 25} streams`;
-  const serverTag = isVercel ? 'Vercel ⚡' : 'Render ☁️';
 
-  const customManifest = {
-    ...manifest,
-    id: isVercel ? 'org.tacit.str.vercel' : 'org.tacit.str',
-    name: 'TACIT STR',
-    description: `⚡ Servidor ${serverTag} · [${qInfo}] · ${streamInfo}`
-  };
+  const customManifest = getCustomManifest(isVercel, qInfo, streamInfo);
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.json(customManifest);
