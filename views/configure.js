@@ -322,13 +322,13 @@ const DEFAULT_RENDER_8 = [
 
 const DEFAULT_VERCEL_8 = [
   'animeav1',
+  'monoschinos',
+  'henaojara',
   'katanime',
   'latanime',
   'animejl',
   'doramasyt',
-  'embed69',
-  'gnula',
-  'lamovie'
+  'danimados'
 ];
 
 const DEFAULT_ACTIVE_8 = IS_VERCEL ? [...DEFAULT_VERCEL_8] : [...DEFAULT_RENDER_8];
