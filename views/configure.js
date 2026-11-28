@@ -153,7 +153,9 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
       <!-- VISTA INICIO -->
       <section class="vista activa" id="v-inicio">
         <div class="bienvenida">
-          <small>Configuración del Addon${baseUrl.includes('vercel.app') ? ' · Servidor Vercel ⚡' : (baseUrl.includes('onrender.com') ? ' · Servidor Render ☁️' : '')}</small>
+          <div style="display:inline-flex;align-items:center;gap:8px;margin-bottom:12px;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:800;${baseUrl.includes('vercel.app') ? 'background:rgba(0,210,255,0.18);color:#38bdf8;border:1px solid var(--cian);' : 'background:rgba(16,185,129,0.18);color:#34d399;border:1px solid #10b981;'}">
+            ${baseUrl.includes('vercel.app') ? '⚡ SERVIDOR VERCEL (Especialidades: Anime, Doramas, Donghua y Cine Alternativo)' : '☁️ SERVIDOR RENDER (Principal: Hollywood, Estrenos y Series Top)'}
+          </div>
           <h2>Panel de Control</h2>
           <p>Configura las fuentes, calidades y enlaces deseados. Al ajustar tus opciones, haz clic en Instalar para aplicar los cambios a tu reproductor.</p>
           <div class="acciones">
@@ -178,7 +180,7 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
         <div class="encabezado"><h1>Sitios</h1><p>Selecciona hasta 8 fuentes activas. Mantener un máximo de 8 fuentes garantiza respuestas veloces en menos de 4 segundos sin saturación.</p></div>
         <div class="aviso"><span>ⓘ</span><div>Todos los raspadores entregan enlaces limpios bajo el nombre <b>TACIT STR · WEB</b> o <b>TACIT STR 🧲</b>, con audio Latino preferente y sin bloqueos de IP. Las fuentes con insignia <b>⭐ TOP</b> son las más estables y rápidas.</div></div>
         <div style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;align-items:center;">
-          <button class="btn btn-claro" id="btn-solo-top" style="font-size:13px;padding:8px 14px;">⭐ Activar 8 fuentes recomendadas</button>
+          <button class="btn btn-claro" id="btn-solo-top" style="font-size:13px;padding:8px 14px;">${baseUrl.includes('vercel.app') ? '⚡ Activar las 8 fuentes recomendadas de Vercel' : '⭐ Activar las 8 fuentes recomendadas de Render'}</button>
           <button class="btn btn-claro" id="btn-desactivar-todas" style="font-size:13px;padding:8px 14px;">Desactivar todas</button>
           <span style="font-size:13px;color:var(--suave);margin-left:auto;" id="lbl-cupo">Cupo: <b>8 de 8</b></span>
         </div>
@@ -233,10 +235,10 @@ const PROVEEDORES_LISTA = [
   { id: 'cuevana', nombre: 'Cuevana (Vimeos / StreamWish)', grupo: 'peliculas', top: true },
   { id: 'pelishax', nombre: 'PelisHax (StreamWish / VidHide)', grupo: 'peliculas', top: true },
   { id: 'allcalidad', nombre: 'AllCalidad (Vimeos)', grupo: 'peliculas', top: true },
-  { id: 'seriesflix', nombre: 'SeriesFlix', grupo: 'peliculas', top: true },
+  { id: 'seriesflix', nombre: 'SeriesFlix', grupo: 'peliculas' },
   { id: 'hackstore', nombre: 'HackStore (Vimeos / Directo)', grupo: 'peliculas', top: true },
   { id: 'allpeliculasse', nombre: 'AllPeliculas (Vimeos)', grupo: 'peliculas' },
-  { id: 'gnula', nombre: 'Gnula (StreamWish)', grupo: 'peliculas' },
+  { id: 'gnula', nombre: 'Gnula (StreamWish)', grupo: 'peliculas', top: true },
   { id: 'pelisplus', nombre: 'PelisPlus', grupo: 'peliculas' },
   { id: 'pelisgo', nombre: 'PelisGo (Latino / Cast)', grupo: 'peliculas' },
   { id: 'pelispedia', nombre: 'PelisPedia', grupo: 'peliculas' },
@@ -249,9 +251,9 @@ const PROVEEDORES_LISTA = [
   { id: 'areshd', nombre: 'AresHD', grupo: 'peliculas' },
   { id: 'unlimplay', nombre: 'UnlimPlay', grupo: 'peliculas' },
   { id: 'cinehdplus', nombre: 'CineHdPlus', grupo: 'peliculas' },
-  { id: 'lamovie', nombre: 'LaMovie', grupo: 'peliculas' },
-  { id: 'moviebox', nombre: 'MovieBox', grupo: 'peliculas' },
-  { id: 'embed69', nombre: 'Embed69', grupo: 'peliculas' },
+  { id: 'lamovie', nombre: 'LaMovie', grupo: 'peliculas', top: true },
+  { id: 'moviebox', nombre: 'MovieBox', grupo: 'peliculas', top: true },
+  { id: 'embed69', nombre: 'Embed69', grupo: 'peliculas', top: true },
   { id: 'entrepeliculasyseries', nombre: 'EntrePeliculasYSeries', grupo: 'peliculas' },
   { id: 'vitaminagg', nombre: 'VitaminaGG', grupo: 'peliculas' },
   { id: 'vimeus', nombre: 'Vimeus', grupo: 'peliculas' },
@@ -305,17 +307,31 @@ const CALIDADES = [
 
 const CHECK = '<span class="marca-op"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"></path></svg></span>';
 const BASE_URL = ${JSON.stringify(baseUrl)} || location.origin;
+const IS_VERCEL = BASE_URL.includes('vercel.app');
 
-const DEFAULT_ACTIVE_8 = [
+const DEFAULT_RENDER_8 = [
   'pelispanda',
   'cinecalidad',
   'cuevana',
   'pelishax',
   'allcalidad',
-  'seriesflix',
   'hackstore',
+  'lamovie',
   'tioanime'
 ];
+
+const DEFAULT_VERCEL_8 = [
+  'gnula',
+  'moviebox',
+  'embed69',
+  'pelisplus',
+  'jkanime',
+  'mundodonghua',
+  'doramasflix',
+  'lacartoons'
+];
+
+const DEFAULT_ACTIVE_8 = IS_VERCEL ? [...DEFAULT_VERCEL_8] : [...DEFAULT_RENDER_8];
 
 const MAX_FUENTES = 8;
 
@@ -424,6 +440,7 @@ function guardar() {
 
 function pintarFuentes() {
   const act = new Set(activos());
+  const topIds = new Set(DEFAULT_ACTIVE_8);
   $('lista-fuentes').innerHTML = Object.entries(GRUPOS).map(([g, [nombre, desc]]) => {
     const lista = PROVEEDORES_LISTA.filter(p => p.grupo === g);
     if (!lista.length) return '';
@@ -431,9 +448,13 @@ function pintarFuentes() {
 
     return '<div class="tarjeta grupo-prov">' +
       '<header><h3>' + nombre + '<small>' + desc + ' · ' + on + ' de ' + lista.length + '</small></h3>' +
-      '<div class="botones-grupo"><button class="pastilla" data-top="' + g + '">⭐ TOP</button><button class="pastilla" data-ninguno="' + g + '">Ninguno</button></div></header>' +
+      '<div class="botones-grupo"><button class="pastilla" data-top="' + g + '">' + (IS_VERCEL ? '⚡ TOP' : '⭐ TOP') + '</button><button class="pastilla" data-ninguno="' + g + '">Ninguno</button></div></header>' +
       '<div class="opciones">' +
-      lista.map(p => '<div class="opcion ' + (act.has(p.id) ? 'on' : '') + '" data-prov="' + esc(p.id) + '">' + CHECK + esc(p.nombre) + (p.top ? '<span class="badge-top">⭐ TOP</span>' : '') + '</div>').join('') +
+      lista.map(p => {
+        const isTop = topIds.has(p.id);
+        const topBadge = isTop ? '<span class="badge-top">' + (IS_VERCEL ? '⚡ TOP' : '⭐ TOP') + '</span>' : '';
+        return '<div class="opcion ' + (act.has(p.id) ? 'on' : '') + '" data-prov="' + esc(p.id) + '">' + CHECK + esc(p.nombre) + topBadge + '</div>';
+      }).join('') +
       '</div></div>';
   }).join('');
 }
@@ -462,7 +483,8 @@ $('lista-fuentes').addEventListener('click', (e) => {
   const top = e.target.dataset.top;
   const ninguno = e.target.dataset.ninguno;
   if (top) {
-    const grupoProvs = PROVEEDORES_LISTA.filter(p => p.grupo === top && p.top);
+    const topIds = new Set(DEFAULT_ACTIVE_8);
+    const grupoProvs = PROVEEDORES_LISTA.filter(p => p.grupo === top && topIds.has(p.id));
     const act = new Set(activos());
     let agregados = 0;
     grupoProvs.forEach(p => {
@@ -488,7 +510,7 @@ if (btnSoloTop) {
     config.proveedores = [...DEFAULT_ACTIVE_8];
     pintarFuentes();
     guardar();
-    toast('Activadas las 8 fuentes recomendadas');
+    toast('Activadas las 8 fuentes recomendadas de ' + (IS_VERCEL ? 'Vercel ⚡' : 'Render ☁️'));
   });
 }
 
