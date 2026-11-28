@@ -19,7 +19,9 @@ const DEFAULT_ACTIVE_8 = [
   'allcalidad',
   'hackstore',
   'lamovie',
-  'tioanime'
+  'gnula',
+  'embed69',
+  'moviebox'
 ];
 
 const TOP_PROVIDERS = [
@@ -30,9 +32,18 @@ const TOP_PROVIDERS = [
   'allcalidad',
   'hackstore',
   'lamovie',
+  'gnula',
+  'embed69',
+  'moviebox',
+  'animeav1',
+  'monoschinos',
+  'henaojara',
+  'katanime',
+  'latanime',
+  'animejl',
+  'doramasyt',
+  'danimados',
   'tioanime',
-  'mundodonghua',
-  'doramasflix',
   'lacartoons'
 ];
 

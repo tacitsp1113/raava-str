@@ -180,7 +180,7 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
         <div class="encabezado"><h1>Sitios</h1><p>Selecciona hasta 8 fuentes activas. Mantener un máximo de 8 fuentes garantiza respuestas veloces en menos de 4 segundos sin saturación.</p></div>
         <div class="aviso"><span>ⓘ</span><div>Todos los raspadores entregan enlaces limpios bajo el nombre <b>TACIT STR · WEB</b> o <b>TACIT STR 🧲</b>, con audio Latino preferente y sin bloqueos de IP. Las fuentes con insignia <b>⭐ TOP</b> son las más estables y rápidas.</div></div>
         <div style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;align-items:center;">
-          <button class="btn btn-claro" id="btn-solo-top" style="font-size:13px;padding:8px 14px;">${baseUrl.includes('vercel.app') ? '⚡ Activar las 8 fuentes recomendadas de Vercel' : '⭐ Activar las 8 fuentes recomendadas de Render'}</button>
+          <button class="btn btn-claro" id="btn-solo-top" style="font-size:13px;padding:8px 14px;">${baseUrl.includes('vercel.app') ? '⚡ Activar las fuentes TOP de Vercel' : '⭐ Activar las fuentes TOP de Render'}</button>
           <button class="btn btn-claro" id="btn-desactivar-todas" style="font-size:13px;padding:8px 14px;">Desactivar todas</button>
           <span style="font-size:13px;color:var(--suave);margin-left:auto;" id="lbl-cupo">Cupo: <b>8 de 8</b></span>
         </div>
@@ -309,7 +309,7 @@ const CHECK = '<span class="marca-op"><svg viewBox="0 0 24 24"><path d="m5 12 5 
 const BASE_URL = ${JSON.stringify(baseUrl)} || location.origin;
 const IS_VERCEL = BASE_URL.includes('vercel.app');
 
-const DEFAULT_RENDER_8 = [
+const DEFAULT_RENDER_TOP = [
   'pelispanda',
   'cinecalidad',
   'cuevana',
@@ -317,10 +317,12 @@ const DEFAULT_RENDER_8 = [
   'allcalidad',
   'hackstore',
   'lamovie',
-  'tioanime'
+  'gnula',
+  'embed69',
+  'moviebox'
 ];
 
-const DEFAULT_VERCEL_8 = [
+const DEFAULT_VERCEL_TOP = [
   'animeav1',
   'monoschinos',
   'henaojara',
@@ -328,15 +330,17 @@ const DEFAULT_VERCEL_8 = [
   'latanime',
   'animejl',
   'doramasyt',
-  'danimados'
+  'danimados',
+  'tioanime',
+  'lacartoons'
 ];
 
-const DEFAULT_ACTIVE_8 = IS_VERCEL ? [...DEFAULT_VERCEL_8] : [...DEFAULT_RENDER_8];
+const DEFAULT_ACTIVE_TOP = IS_VERCEL ? [...DEFAULT_VERCEL_TOP] : [...DEFAULT_RENDER_TOP];
 
 const MAX_FUENTES = 12;
 
 const DEFAULT_CONFIG = {
-  proveedores: [...DEFAULT_ACTIVE_8],
+  proveedores: [...DEFAULT_ACTIVE_TOP],
   calidades: ['4k', '1080p', '720p'],
   filtrarMuertos: true
 };
@@ -364,7 +368,7 @@ config.qualities = config.calidades;
 if (!Array.isArray(config.proveedores)) {
   if (Array.isArray(config.providers)) config.proveedores = [...config.providers];
   else if (config.providers && Array.isArray(config.providers.movie)) config.proveedores = [...config.providers.movie];
-  else config.proveedores = [...DEFAULT_ACTIVE_8];
+  else config.proveedores = [...DEFAULT_ACTIVE_TOP];
 }
 config.providers = config.proveedores;
 if (typeof config.filtrarMuertos !== 'boolean') config.filtrarMuertos = true;
@@ -384,13 +388,13 @@ const activos = () => {
   if (Array.isArray(config.proveedores)) {
     return config.proveedores.slice(0, MAX_FUENTES);
   }
-  return [...DEFAULT_ACTIVE_8];
+  return [...DEFAULT_ACTIVE_TOP];
 };
 
 function generarUrlManifest() {
   const currentProvs = activos();
-  const isDefaultProvs = currentProvs.length === DEFAULT_ACTIVE_8.length &&
-    DEFAULT_ACTIVE_8.every(id => currentProvs.includes(id));
+  const isDefaultProvs = currentProvs.length === DEFAULT_ACTIVE_TOP.length &&
+    DEFAULT_ACTIVE_TOP.every(id => currentProvs.includes(id));
 
   const isDefault = isDefaultProvs &&
     config.calidades.length === 3 &&
@@ -415,7 +419,7 @@ function generarUrlManifest() {
 function pintarResumen() {
   const current = activos();
   const n = current.length;
-  const esDefault = n === DEFAULT_ACTIVE_8.length && DEFAULT_ACTIVE_8.every(id => current.includes(id));
+  const esDefault = n === DEFAULT_ACTIVE_TOP.length && DEFAULT_ACTIVE_TOP.every(id => current.includes(id));
 
   $('num-fuentes').textContent = n + '/' + MAX_FUENTES;
   $('num-calidad').textContent = config.calidades.length;
@@ -440,7 +444,7 @@ function guardar() {
 
 function pintarFuentes() {
   const act = new Set(activos());
-  const topIds = new Set(DEFAULT_ACTIVE_8);
+  const topIds = new Set(DEFAULT_ACTIVE_TOP);
   $('lista-fuentes').innerHTML = Object.entries(GRUPOS).map(([g, [nombre, desc]]) => {
     const lista = PROVEEDORES_LISTA.filter(p => p.grupo === g);
     if (!lista.length) return '';
@@ -483,7 +487,7 @@ $('lista-fuentes').addEventListener('click', (e) => {
   const top = e.target.dataset.top;
   const ninguno = e.target.dataset.ninguno;
   if (top) {
-    const topIds = new Set(DEFAULT_ACTIVE_8);
+    const topIds = new Set(DEFAULT_ACTIVE_TOP);
     const grupoProvs = PROVEEDORES_LISTA.filter(p => p.grupo === top && topIds.has(p.id));
     const act = new Set(activos());
     let agregados = 0;
@@ -507,7 +511,7 @@ $('lista-fuentes').addEventListener('click', (e) => {
 const btnSoloTop = $('btn-solo-top');
 if (btnSoloTop) {
   btnSoloTop.addEventListener('click', () => {
-    config.proveedores = [...DEFAULT_ACTIVE_8];
+    config.proveedores = [...DEFAULT_ACTIVE_TOP];
     pintarFuentes();
     guardar();
     toast('Activadas las 8 fuentes recomendadas de ' + (IS_VERCEL ? 'Vercel ⚡' : 'Render ☁️'));
