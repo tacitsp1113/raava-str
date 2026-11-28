@@ -321,14 +321,14 @@ const DEFAULT_RENDER_8 = [
 ];
 
 const DEFAULT_VERCEL_8 = [
-  'gnula',
-  'moviebox',
+  'animeav1',
+  'katanime',
+  'latanime',
+  'animejl',
+  'doramasyt',
   'embed69',
-  'pelisplus',
-  'jkanime',
-  'mundodonghua',
-  'doramasflix',
-  'lacartoons'
+  'gnula',
+  'lamovie'
 ];
 
 const DEFAULT_ACTIVE_8 = IS_VERCEL ? [...DEFAULT_VERCEL_8] : [...DEFAULT_RENDER_8];

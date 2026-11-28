@@ -3,10 +3,32 @@ const cheerio = require('cheerio');
 const { cleanTitle } = require('../tmdb');
 const { resolveVoe } = require('../extractors/voe');
 const { resolveVimeos } = require('../extractors/vimeos');
+const { resolveStreamwish } = require('../extractors/vidhide');
 const { isStreamAlive } = require('../extractors/validator');
 
 const BASE_URL = 'https://tioanime.com';
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+
+async function resolveOkRu(url) {
+  try {
+    const res = await axios.get(url, { headers: { 'User-Agent': USER_AGENT }, timeout: 4000 });
+    const match = res.data.match(/data-options="([^"]+)"/);
+    if (!match) return null;
+    const decoded = match[1].replace(/&quot;/g, '"');
+    const parsed = JSON.parse(decoded);
+    const metadata = typeof parsed.flashvars?.metadata === 'string' ? JSON.parse(parsed.flashvars.metadata) : parsed.flashvars?.metadata;
+    if (metadata?.hlsManifestUrl) {
+      return { url: metadata.hlsManifestUrl, quality: '720p', headers: { 'User-Agent': USER_AGENT } };
+    }
+    if (Array.isArray(metadata?.videos) && metadata.videos.length > 0) {
+      const best = metadata.videos[metadata.videos.length - 1];
+      return { url: best.url, quality: '720p', headers: { 'User-Agent': USER_AGENT } };
+    }
+    return null;
+  } catch (_) {
+    return null;
+  }
+}
 
 async function searchTioanime(query) {
   if (!query) return [];
@@ -93,13 +115,14 @@ async function getTioanimeStreams(media, season = null, episode = null, config =
     const supportedVideos = videoList.filter(v => {
       const url = Array.isArray(v) ? v[1] : v;
       return typeof url === 'string' && (
-        url.includes('voe') || url.includes('vimeos') || url.includes('cloudwindow')
+        url.includes('voe') || url.includes('vimeos') || url.includes('cloudwindow') ||
+        url.includes('ok.ru') || url.includes('streamwish') || url.includes('embedsb')
       );
     });
 
     const targets = supportedVideos.length > 0 ? supportedVideos : videoList.slice(0, 5);
 
-    const promises = targets.slice(0, 3).map(async (v) => {
+    const promises = targets.slice(0, 4).map(async (v) => {
       const serverCode = Array.isArray(v) ? v[0] : '';
       const serverUrl = Array.isArray(v) ? v[1] : v;
 
@@ -114,24 +137,32 @@ async function getTioanimeStreams(media, season = null, episode = null, config =
       } else if (serverUrl.includes('vimeos.net') || serverUrl.includes('vimeos.zip')) {
         serverName = 'Vimeos';
         resolved = await resolveVimeos(serverUrl);
+      } else if (serverUrl.includes('ok.ru')) {
+        serverName = 'OkRu';
+        resolved = await resolveOkRu(serverUrl);
+      } else if (serverUrl.includes('streamwish') || serverUrl.includes('vibuxer') || serverUrl.includes('swdyu')) {
+        serverName = 'StreamWish';
+        resolved = await resolveStreamwish(serverUrl);
       }
 
       if (!resolved || !resolved.url) return null;
       const alive = await isStreamAlive(resolved.url, resolved.headers || {}, 1500);
       if (!alive) return null;
 
-      const line1 = `🎬 1080P · SDR`;
+      const q = resolved.quality || '720p';
+      const qKey = q.toLowerCase().includes('1080') ? '1080p' : '720p';
+      const line1 = `🎬 ${qKey.toUpperCase()} · ${serverName}`;
       const line2 = `🇯🇵 JA · 🇲🇽 ES Sub`;
-      const line3 = `⚡ E${episode || 1} - ${media?.title || 'Anime'}`;
+      const line3 = `⚡ TioAnime · E${episode || 1}`;
 
       return {
         provider: 'tioanime',
         server: serverName,
         serverTier: 1,
         isDirect: true,
-        qualityKey: '1080p',
+        qualityKey: qKey,
         seeders: 999,
-        name: 'TACIT STR · WEB',
+        name: 'TACIT STR',
         title: `${line1}\n${line2}\n${line3}`,
         url: resolved.url,
         behaviorHints: {

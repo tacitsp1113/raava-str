@@ -17,8 +17,8 @@ const DEFAULT_ACTIVE_8 = [
   'cuevana',
   'pelishax',
   'allcalidad',
-  'seriesflix',
   'hackstore',
+  'lamovie',
   'tioanime'
 ];
 
@@ -28,8 +28,8 @@ const TOP_PROVIDERS = [
   'cuevana',
   'pelishax',
   'allcalidad',
-  'seriesflix',
   'hackstore',
+  'lamovie',
   'tioanime',
   'mundodonghua',
   'doramasflix',
