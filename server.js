@@ -19,14 +19,18 @@ app.get('/logo.png', (req, res) => {
 // Endpoint de Manifiesto Configurado: /:configuration/manifest.json
 app.get('/:configuration/manifest.json', (req, res) => {
   const config = parseConfig(req.params.configuration);
+  const host = req.get('host') || '';
+  const isVercel = host.includes('vercel.app') || process.env.VERCEL === '1';
 
   const qInfo = (config.qualities || ['1080p']).map(q => q.toUpperCase()).join(' · ');
-  const streamInfo = `Web: máx ${config.maxTotalWebStreams || 25}`;
+  const streamInfo = `máx ${config.maxTotalWebStreams || 25} streams`;
+  const serverTag = isVercel ? 'Vercel ⚡' : 'Render ☁️';
 
   const customManifest = {
     ...manifest,
-    name: 'TACIT STR',
-    description: `⚡ Streaming Web Directo HTTPS · [${qInfo}] · ${streamInfo}`
+    id: isVercel ? 'org.tacit.str.vercel' : 'org.tacit.str',
+    name: isVercel ? 'TACIT STR (Vercel)' : 'TACIT STR',
+    description: `⚡ Servidor ${serverTag} · [${qInfo}] · ${streamInfo}`
   };
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -37,13 +41,15 @@ app.get('/:configuration/manifest.json', (req, res) => {
 app.get('/:configuration/stream/:type/:id.json', async (req, res) => {
   const { type, id } = req.params;
   const configParam = req.params.configuration;
+  const host = req.get('host') || '';
+  const isVercel = host.includes('vercel.app') || process.env.VERCEL === '1';
 
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
 
   try {
     const cleanId = id.replace('.json', '');
-    const result = await resolveStreams(type, cleanId, configParam);
+    const result = await resolveStreams(type, cleanId, configParam, isVercel);
     res.json(result);
   } catch (err) {
     console.error('[TACIT Config Server Error]:', err);

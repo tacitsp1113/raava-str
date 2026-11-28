@@ -140,7 +140,7 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
 
     <div class="pie-menu">
       <b>TACIT STR</b>
-      <span>v2.0 · Addon Latino</span>
+      <span>${baseUrl.includes('vercel.app') ? 'v2.0 · Servidor Vercel ⚡' : (baseUrl.includes('onrender.com') ? 'v2.0 · Servidor Render ☁️' : 'v2.0 · Addon Latino')}</span>
     </div>
   </aside>
 
@@ -153,7 +153,7 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
       <!-- VISTA INICIO -->
       <section class="vista activa" id="v-inicio">
         <div class="bienvenida">
-          <small>Configuración del Addon</small>
+          <small>Configuración del Addon${baseUrl.includes('vercel.app') ? ' · Servidor Vercel ⚡' : (baseUrl.includes('onrender.com') ? ' · Servidor Render ☁️' : '')}</small>
           <h2>Panel de Control</h2>
           <p>Configura las fuentes, calidades y enlaces deseados. Al ajustar tus opciones, haz clic en Instalar para aplicar los cambios a tu reproductor.</p>
           <div class="acciones">

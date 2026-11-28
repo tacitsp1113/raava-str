@@ -139,7 +139,7 @@ const manifest = {
 /**
  * Endpoint principal de resolución de streams para Stremio
  */
-async function resolveStreams(type, id, rawConfig) {
+async function resolveStreams(type, id, rawConfig, isVercel = false) {
   const config = parseConfig(rawConfig);
   const provKey = JSON.stringify(config.providers || {});
   const cacheKey = `${provKey}:${config.maxTotalWebStreams}:${type}:${id}`;
@@ -213,7 +213,7 @@ async function resolveStreams(type, id, rawConfig) {
       }
     }
 
-    const finalStreams = processAndFilterStreams(collectedStreams, config, isSeries);
+    const finalStreams = processAndFilterStreams(collectedStreams, config, isSeries, isVercel);
 
     addLog(
       finalStreams.length > 0 ? 'success' : 'warn',
@@ -428,7 +428,7 @@ function buildWebTasks(media, season, episode, isSeries, isAnime, config) {
 /**
  * Filtra, ordena y limita streams directos web de forma uniforme
  */
-function processAndFilterStreams(rawStreams, config, isSeries = false) {
+function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel = false) {
   if (!Array.isArray(rawStreams) || rawStreams.length === 0) return [];
 
   // A. Filtro por calidad permitida
@@ -483,8 +483,9 @@ function processAndFilterStreams(rawStreams, config, isSeries = false) {
   const finalStreams = [];
   let totalCount = 0;
 
+  const streamName = isVercel ? 'TACIT STR (Vercel)' : 'TACIT STR';
   for (const s of streams) {
-    s.name = 'TACIT STR · WEB';
+    s.name = streamName;
 
     const prov = s.provider || 'web_other';
     providerCounts[prov] = (providerCounts[prov] || 0);
