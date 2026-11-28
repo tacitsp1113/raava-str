@@ -19,7 +19,7 @@ const DEFAULT_ACTIVE_8 = [
   'allcalidad',
   'hackstore',
   'lamovie',
-  'gnula',
+  'seriesflix',
   'embed69',
   'moviebox',
   'allpeliculasse',
@@ -153,6 +153,7 @@ const manifest = {
  * Endpoint principal de resolución de streams para Stremio
  */
 async function resolveStreams(type, id, rawConfig, isVercel = false) {
+  const isVercelEffective = Boolean(isVercel || process.env.VERCEL === '1');
   const config = parseConfig(rawConfig);
   const provKey = JSON.stringify(config.providers || {});
   const cacheKey = `${provKey}:${config.maxTotalWebStreams}:${type}:${id}`;
@@ -226,7 +227,7 @@ async function resolveStreams(type, id, rawConfig, isVercel = false) {
       }
     }
 
-    const finalStreams = processAndFilterStreams(collectedStreams, config, isSeries, isVercel);
+    const finalStreams = processAndFilterStreams(collectedStreams, config, isSeries, isVercelEffective);
 
     addLog(
       finalStreams.length > 0 ? 'success' : 'warn',
@@ -444,10 +445,23 @@ function buildWebTasks(media, season, episode, isSeries, isAnime, config) {
 function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel = false) {
   if (!Array.isArray(rawStreams) || rawStreams.length === 0) return [];
 
-  // A. Filtro por calidad permitida
+  // A. Filtro por calidad permitida y descarte permanente de servidores bloqueados (VOE, etc.)
   const allowedQualities = config.qualities || ['4k', '1080p', '720p', '480p'];
   let streams = rawStreams.filter(s => {
     if (!s || !s.url) return false;
+    const srvLower = (s.server || '').toLowerCase();
+    const urlLower = s.url.toLowerCase();
+
+    // Descartar VOE completamente (Cloudflare 403 en datacenters)
+    if (srvLower === 'voe' || urlLower.includes('voe.sx') || urlLower.includes('caseyseemavoid') || urlLower.includes('cloudwindow-route') || urlLower.includes('fraudulentwelfare') || urlLower.includes('repacklab')) {
+      return false;
+    }
+
+    // Descartar CDNs con bloqueo 403 por hotlinking
+    if (urlLower.includes('careercoachingtips')) {
+      return false;
+    }
+
     const q = (s.qualityKey || '1080p').toLowerCase();
     return allowedQualities.includes(q);
   });
@@ -497,7 +511,7 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
   let totalCount = 0;
 
   for (const s of streams) {
-    s.name = 'TACIT STR';
+    s.name = isVercel ? 'TACIT ANIME' : 'TACIT CINEMA';
 
     const prov = s.provider || 'web_other';
     providerCounts[prov] = (providerCounts[prov] || 0);

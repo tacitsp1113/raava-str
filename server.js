@@ -83,6 +83,25 @@ app.get('/:configuration/stream/:type/:id.json', async (req, res) => {
   }
 });
 
+// Endpoint de Streams Directo (sin configuración previa): /stream/:type/:id.json
+app.get('/stream/:type/:id.json', async (req, res) => {
+  const { type, id } = req.params;
+  const host = req.get('host') || '';
+  const isVercel = host.includes('vercel.app') || process.env.VERCEL === '1';
+
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+
+  try {
+    const cleanId = id.replace('.json', '');
+    const result = await resolveStreams(type, cleanId, null, isVercel);
+    res.json(result);
+  } catch (err) {
+    console.error('[TACIT Direct Server Error]:', err);
+    res.json({ streams: [] });
+  }
+});
+
 // Router estándar del SDK de Stremio (para llamadas directas sin configuracion)
 const defaultRouter = getRouter(addonInterface);
 app.use(defaultRouter);

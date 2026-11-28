@@ -86,9 +86,9 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
         for (const s of rawStreams) {
           if (!s || !s.url) continue;
           if (s.infoHash || s.url.startsWith('magnet:')) continue; // 100% libre de Torrents
-
-          const qKey = normalizeQuality(s.quality);
           const srv = extractServer(s.name || s.title);
+          const urlLower = s.url.toLowerCase();
+          if (srv.toLowerCase() === 'voe' || urlLower.includes('voe.sx') || urlLower.includes('cloudwindow-route') || urlLower.includes('careercoachingtips') || urlLower.includes('caseyseemavoid')) continue;
           const lang = s.language || '🇲🇽 Latino';
           const cleanLang = lang.includes('Latino') ? '🇲🇽 Español Latino' : (lang.includes('Castellano') ? '🇪🇸 Castellano' : '🌐 Multi Audio');
           const codec = qKey === '4k' ? 'HEVC · HDR' : 'H.264 · SDR';

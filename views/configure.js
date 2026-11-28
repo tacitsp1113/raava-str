@@ -197,7 +197,7 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
           <div class="opciones">
             <div class="opcion grande on" id="op-muertos">
               <span class="marca-op"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"></path></svg></span>
-              <div><b>Ocultar links muertos y servidores con bloqueo de IP</b><small>Recomendado (Vimeos y VOE directos)</small></div>
+              <div><b>Ocultar links muertos y servidores con bloqueo de IP</b><small>Recomendado (Vimeos y servidores directos estables)</small></div>
             </div>
           </div>
         </div>
@@ -317,7 +317,7 @@ const DEFAULT_RENDER_TOP = [
   'allcalidad',
   'hackstore',
   'lamovie',
-  'gnula',
+  'seriesflix',
   'embed69',
   'moviebox',
   'allpeliculasse',
