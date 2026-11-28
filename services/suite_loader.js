@@ -175,7 +175,7 @@ async function fetchSuiteStreams(tmdbId, mediaType, season, episode, isAnime, us
     return bTop - aTop;
   });
 
-  const MAX_SUITE_CONCURRENCY = 4;
+  const MAX_SUITE_CONCURRENCY = 12;
   const scrapersToRun = targetScrapers.slice(0, MAX_SUITE_CONCURRENCY);
 
   addLog('info', 'Suite', `Consultando ${scrapersToRun.length} raspadores prioritarios para ${manifestType} TMDB:${tmdbId}...`);

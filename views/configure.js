@@ -333,7 +333,7 @@ const DEFAULT_VERCEL_8 = [
 
 const DEFAULT_ACTIVE_8 = IS_VERCEL ? [...DEFAULT_VERCEL_8] : [...DEFAULT_RENDER_8];
 
-const MAX_FUENTES = 8;
+const MAX_FUENTES = 12;
 
 const DEFAULT_CONFIG = {
   proveedores: [...DEFAULT_ACTIVE_8],

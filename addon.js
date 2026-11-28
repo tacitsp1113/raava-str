@@ -36,7 +36,7 @@ const TOP_PROVIDERS = [
   'lacartoons'
 ];
 
-const MAX_ACTIVE_PROVIDERS = 8;
+const MAX_ACTIVE_PROVIDERS = 12;
 
 const DEFAULT_CONFIG = {
   mode: 'scrapers',
