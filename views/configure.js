@@ -319,7 +319,9 @@ const DEFAULT_RENDER_TOP = [
   'lamovie',
   'gnula',
   'embed69',
-  'moviebox'
+  'moviebox',
+  'allpeliculasse',
+  'pelisplus'
 ];
 
 const DEFAULT_VERCEL_TOP = [
@@ -329,9 +331,11 @@ const DEFAULT_VERCEL_TOP = [
   'katanime',
   'latanime',
   'animejl',
-  'doramasyt',
-  'danimados',
   'tioanime',
+  'jkanime',
+  'doramasyt',
+  'doramasflix',
+  'danimados',
   'lacartoons'
 ];
 

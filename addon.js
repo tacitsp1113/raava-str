@@ -21,7 +21,9 @@ const DEFAULT_ACTIVE_8 = [
   'lamovie',
   'gnula',
   'embed69',
-  'moviebox'
+  'moviebox',
+  'allpeliculasse',
+  'pelisplus'
 ];
 
 const TOP_PROVIDERS = [
