@@ -86,9 +86,13 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
         for (const s of rawStreams) {
           if (!s || !s.url) continue;
           if (s.infoHash || s.url.startsWith('magnet:')) continue; // 100% libre de Torrents
-          const srv = extractServer(s.name || s.title);
           const urlLower = s.url.toLowerCase();
-          if (srv.toLowerCase() === 'voe' || urlLower.includes('voe.sx') || urlLower.includes('cloudwindow-route') || urlLower.includes('careercoachingtips') || urlLower.includes('caseyseemavoid')) continue;
+          if (urlLower.includes('careercoachingtips')) continue;
+
+          const qKey = normalizeQuality(s.quality);
+          const srv = extractServer(s.name || s.title);
+          const isVoe = srv.toLowerCase() === 'voe' || urlLower.includes('voe');
+          const srvLabel = isVoe ? 'VOE ⚠️ (Puede fallar)' : srv;
           const lang = s.language || '🇲🇽 Latino';
           const cleanLang = lang.includes('Latino') ? '🇲🇽 Español Latino' : (lang.includes('Castellano') ? '🇪🇸 Castellano' : '🌐 Multi Audio');
           const codec = qKey === '4k' ? 'HEVC · HDR' : 'H.264 · SDR';
@@ -97,13 +101,13 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
 
           mapped.push({
             provider: scraper.id,
-            server: srv,
-            serverTier: 1,
+            server: isVoe ? 'VOE' : srv,
+            serverTier: isVoe ? 2 : 1,
             isDirect: true,
             qualityKey: qKey,
             seeders: 999,
             name: 'TACIT STR · WEB',
-            title: `🎬 ${qKey.toUpperCase()} · ${codec} · ${srv}\n${cleanLang}\n⚡ ${scraper.name}${directSizeLine}`,
+            title: `🎬 ${qKey.toUpperCase()} · ${codec} · ${srvLabel}\n${cleanLang}\n⚡ ${scraper.name}${directSizeLine}`,
             url: s.url,
             headers: reqHeaders || undefined,
             behaviorHints: reqHeaders ? {

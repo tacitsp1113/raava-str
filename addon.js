@@ -19,7 +19,7 @@ const DEFAULT_ACTIVE_8 = [
   'allcalidad',
   'hackstore',
   'lamovie',
-  'seriesflix',
+  'sololatino',
   'embed69',
   'moviebox',
   'allpeliculasse',
@@ -445,17 +445,11 @@ function buildWebTasks(media, season, episode, isSeries, isAnime, config) {
 function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel = false) {
   if (!Array.isArray(rawStreams) || rawStreams.length === 0) return [];
 
-  // A. Filtro por calidad permitida y descarte permanente de servidores bloqueados (VOE, etc.)
+  // A. Filtro por calidad permitida y descarte de CDNs rotas
   const allowedQualities = config.qualities || ['4k', '1080p', '720p', '480p'];
   let streams = rawStreams.filter(s => {
     if (!s || !s.url) return false;
-    const srvLower = (s.server || '').toLowerCase();
     const urlLower = s.url.toLowerCase();
-
-    // Descartar VOE completamente (Cloudflare 403 en datacenters)
-    if (srvLower === 'voe' || urlLower.includes('voe.sx') || urlLower.includes('caseyseemavoid') || urlLower.includes('cloudwindow-route') || urlLower.includes('fraudulentwelfare') || urlLower.includes('repacklab')) {
-      return false;
-    }
 
     // Descartar CDNs con bloqueo 403 por hotlinking
     if (urlLower.includes('careercoachingtips')) {
@@ -512,6 +506,14 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
 
   for (const s of streams) {
     s.name = isVercel ? 'TACIT ANIME' : 'TACIT CINEMA';
+
+    // Advertencia en la tarjeta para servidores inestables (VOE)
+    const isVoe = (s.server || '').toLowerCase() === 'voe' ||
+                  (s.url && s.url.toLowerCase().includes('voe')) ||
+                  (s.title && s.title.toUpperCase().includes('VOE'));
+    if (isVoe && s.title && !s.title.includes('⚠️')) {
+      s.title = s.title.replace(/\bVOE\b/g, 'VOE ⚠️ (Puede fallar)');
+    }
 
     const prov = s.provider || 'web_other';
     providerCounts[prov] = (providerCounts[prov] || 0);

@@ -317,7 +317,7 @@ const DEFAULT_RENDER_TOP = [
   'allcalidad',
   'hackstore',
   'lamovie',
-  'seriesflix',
+  'sololatino',
   'embed69',
   'moviebox',
   'allpeliculasse',

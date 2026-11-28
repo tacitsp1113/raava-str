@@ -56,13 +56,7 @@ const IP_LOCKED_DOMAINS = [
   'mivalyo',
   'dinisglows',
   'minochinos',
-  'careercoachingtips',
-  'voe.sx',
-  'caseyseemavoid',
-  'cloudwindow-route',
-  'voe-network',
-  'fraudulentwelfare',
-  'repacklab'
+  'careercoachingtips'
 ];
 
 function isIpLockedServer(url) {
