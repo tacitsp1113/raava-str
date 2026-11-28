@@ -146,12 +146,12 @@ async function getLaMovieStreams(media, season = null, episode = null, config = 
             const quality = resolved.quality || '1080p';
             const qualityKey = quality.toLowerCase().includes('4k') ? '4k' : quality.toLowerCase().includes('720') ? '720p' : '1080p';
 
-            const line1 = `⭐ ${quality.toUpperCase()} · SDR`;
+            const line1 = `🎬 ${qualityKey.toUpperCase()} · ${serverName}`;
             const line2 = audioBadge;
-            const line3 = isSeries ? `⚡ T${season} · E${episode}` : `⚡ ${media.title}`;
+            const line3 = `⚡ LaMovie${isSeries ? ` · T${season} · E${episode}` : ''}`;
 
             streams.push({
-              name: 'TACIT STR · WEB',
+              name: 'TACIT STR',
               title: `${line1}\n${line2}\n${line3}`,
               url: resolved.url,
               behaviorHints: {

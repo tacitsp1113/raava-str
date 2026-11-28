@@ -148,12 +148,12 @@ async function getLACartoonsStreams(media, season = null, episode = null, config
       if (resolved && resolved.url) {
         const alive = await isStreamAlive(resolved.url, resolved.headers || {}, 1500);
         if (alive) {
-          const line1 = '⭐ 720P · SDR';
+          const line1 = '🎬 720P · Directo';
           const line2 = '🇲🇽 ES (Latino Clásico)';
-          const line3 = `⚡ T${season} · E${episode}`;
+          const line3 = `⚡ LACartoons · T${season} · E${episode}`;
 
           streams.push({
-            name: 'TACIT STR · WEB',
+            name: 'TACIT STR',
             title: `${line1}\n${line2}\n${line3}`,
             url: resolved.url,
             behaviorHints: {
