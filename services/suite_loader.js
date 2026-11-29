@@ -106,7 +106,7 @@ function formatTacitTitle(item, provName) {
   return `🎬 ${q} · ${srv}\n${cleanLang}\n⚡ ${provName}`;
 }
 
-async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, timeoutMs = 12000) {
+async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, timeoutMs = 7000) {
   const mod = getProviderModule(scraper);
   if (!mod || typeof mod.getStreams !== 'function') return [];
 
@@ -243,7 +243,7 @@ async function fetchSuiteStreams(tmdbId, mediaType, season, episode, isAnime, us
   addLog('info', 'Suite', `Consultando ${scrapersToRun.length} raspadores prioritarios para ${manifestType} TMDB:${tmdbId}...`);
 
   const tasks = scrapersToRun.map((scraper) => {
-    return runProviderSafe(scraper, tmdbId, manifestType, season, episode, 12000);
+    return runProviderSafe(scraper, tmdbId, manifestType, season, episode, 7000);
   });
 
   const settled = await Promise.allSettled(tasks);
