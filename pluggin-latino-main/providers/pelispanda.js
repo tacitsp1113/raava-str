@@ -15270,15 +15270,32 @@ async function getMediaData(tmdbId, searchTitle, mediaType, season, episode) {
       return { embeds: [], downloads: [], slug: null };
     }
     const targetType = mediaType === "movie" ? "pelicula" : "serie";
+    const endpointType = mediaType === "movie" ? "movie" : "serie";
     let match = searchData.results.find((r) => r.tmdb_id == tmdbId && r.type === targetType);
-    if (!match)
-      match = searchData.results.find((r) => r.type === targetType);
+    if (!match) {
+      // 1. Probar slug directo derivado del título exacto (ej. "Avatar" -> "avatar")
+      try {
+        const directSlug = searchTitle.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        const directCheckUrl = `${PANDADOMAIN}/wp-json/wpreact/v1/${endpointType}/${directSlug}/related`;
+        const directCheck = await get(directCheckUrl, { "Referer": REFERER });
+        if (directCheck && directCheck.embeds && directCheck.embeds.length > 0) {
+          match = { slug: directSlug, title: searchTitle, tmdb_id: tmdbId };
+        }
+      } catch (_) {}
+    }
+    if (!match) {
+      const sTitle = searchTitle.toLowerCase().trim();
+      match = searchData.results.find((r) => {
+        if (r.type !== targetType) return false;
+        const rTitle = (r.title || "").toLowerCase().trim();
+        return rTitle === sTitle || rTitle.includes(sTitle) || sTitle.includes(rTitle);
+      });
+    }
     if (!match || !match.slug) {
-      console.log(`[PelisPanda] No se encontr\xF3 slug para: ${searchTitle}`);
+      console.log(`[PelisPanda] No se encontró slug para: ${searchTitle}`);
       return { embeds: [], downloads: [], slug: null };
     }
     console.log(`[PelisPanda] Slug: ${match.slug} (${match.title})`);
-    const endpointType = mediaType === "movie" ? "movie" : "serie";
     const playersUrl = `${PANDADOMAIN}/wp-json/wpreact/v1/${endpointType}/${match.slug}/related`;
     const playersData = await get(playersUrl, { "Referer": REFERER });
     let embeds = [];

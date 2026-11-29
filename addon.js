@@ -215,7 +215,7 @@ async function resolveStreams(type, id, rawConfig, isVercel = false) {
             isAnime,
             config
           ),
-          9500
+          12000
         )
       );
     }
@@ -247,7 +247,7 @@ async function resolveStreams(type, id, rawConfig, isVercel = false) {
   }
 }
 
-function taskWithTimeout(taskPromise, ms = 9500) {
+function taskWithTimeout(taskPromise, ms = 12000) {
   return Promise.race([
     taskPromise,
     new Promise(resolve => setTimeout(() => resolve([]), ms))
@@ -264,7 +264,7 @@ function buildWebTasks(media, season, episode, isSeries, isAnime, config) {
     : (config.providers?.movie || DEFAULT_CONFIG.providers.movie);
 
   const shouldRun = (prov) => Array.isArray(activeProviders) && activeProviders.includes(prov);
-  const TASK_TIMEOUT = 9500;
+  const TASK_TIMEOUT = 12000;
 
   // 1. CineCalidad (Películas y Series - Directo Vimeos)
   if (shouldRun('cinecalidad')) {
