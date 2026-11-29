@@ -460,15 +460,7 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
     return allowedQualities.includes(q);
   });
 
-  // B. Deduplicación por URL exacta
-  const seenUrls = new Set();
-  streams = streams.filter(s => {
-    if (!s.url || seenUrls.has(s.url)) return false;
-    seenUrls.add(s.url);
-    return true;
-  });
-
-  // C. Ordenamiento por prioridad de proveedores y calidad
+  // B. Ordenamiento por prioridad de proveedores y calidad (antes de deduplicar, para priorizar fuentes TOP)
   const providerList = isSeries ? config.providers?.series : config.providers?.movie;
   const getProvRank = (p) => {
     if (!providerList || !Array.isArray(providerList)) return 999;
@@ -484,7 +476,7 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
   };
 
   streams.sort((a, b) => {
-    // 1. Orden de prioridad de proveedores definido por el usuario
+    // 1. Orden de prioridad de proveedores definido por el usuario (PelisPanda #1, etc.)
     const rankA = getProvRank(a.provider);
     const rankB = getProvRank(b.provider);
     if (rankA !== rankB) return rankA - rankB;
@@ -494,6 +486,14 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
     if (diffQ !== 0) return diffQ;
 
     return 0;
+  });
+
+  // C. Deduplicación por URL exacta (conserva el stream del proveedor con mayor prioridad)
+  const seenUrls = new Set();
+  streams = streams.filter(s => {
+    if (!s.url || seenUrls.has(s.url)) return false;
+    seenUrls.add(s.url);
+    return true;
   });
 
   // D. Límites numéricos: por proveedor y total combinado
