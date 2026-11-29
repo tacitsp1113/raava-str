@@ -164,6 +164,10 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
             <button class="btn btn-claro" id="copiar"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>Copiar URL del addon</button>
             <a class="btn btn-claro" id="instalar-web" target="_blank" rel="noopener" href="#">Stremio Web</a>
           </div>
+          <div class="caja-url" style="margin-top:16px;">
+            <code id="url-manifest-preview" style="font-size:12px;color:#7dd3fc;">Cargando enlace...</code>
+            <button class="btn btn-rojo" id="copiar-url-directo" style="padding:8px 14px;font-size:13px;">Copiar</button>
+          </div>
         </div>
         <div class="chips">
           <span class="chip" data-ir="fuentes"><i></i><b id="chip-sitios">8 de 8 fuentes (⭐ Recomendadas)</b></span>
@@ -268,7 +272,6 @@ const PROVEEDORES_LISTA = [
   { id: 'animeav1', nombre: 'AnimeAV1', grupo: 'anime' },
 
   // 📺 CARICATURAS Y RETRO
-  { id: 'danimados', nombre: 'Danimados (Latino Clásicos)', grupo: 'caricaturas' },
   { id: 'lacartoons', nombre: 'LACartoons (Retro Latino)', grupo: 'caricaturas' },
 
   // 🎭 DORAMAS (Dramas Asiáticos)
@@ -394,20 +397,6 @@ const activos = () => {
 
 function generarUrlManifest() {
   const currentProvs = activos();
-  const isDefaultProvs = currentProvs.length === DEFAULT_ACTIVE_TOP.length &&
-    DEFAULT_ACTIVE_TOP.every(id => currentProvs.includes(id));
-
-  const isDefault = isDefaultProvs &&
-    config.calidades.length === 3 &&
-    config.calidades.includes('4k') &&
-    config.calidades.includes('1080p') &&
-    config.calidades.includes('720p') &&
-    config.filtrarMuertos;
-
-  if (isDefault) {
-    return BASE_URL + '/manifest.json';
-  }
-
   const payload = {
     providers: currentProvs,
     qualities: config.calidades,
@@ -434,6 +423,9 @@ function pintarResumen() {
   const manifestUrl = generarUrlManifest();
   $('instalar').href = manifestUrl.replace(/^https?:\\/\\//, 'stremio://');
   $('instalar-web').href = 'https://web.stremio.com/#/addons?addon=' + encodeURIComponent(manifestUrl);
+  if ($('url-manifest-preview')) {
+    $('url-manifest-preview').textContent = manifestUrl;
+  }
 }
 
 function guardar() {
@@ -607,6 +599,9 @@ async function copiar(texto, aviso) {
 }
 
 $('copiar').addEventListener('click', () => copiar(generarUrlManifest(), 'URL de TACIT STR copiada ✓'));
+if ($('copiar-url-directo')) {
+  $('copiar-url-directo').addEventListener('click', () => copiar(generarUrlManifest(), 'URL de TACIT STR copiada ✓'));
+}
 $('copiar-plugin').addEventListener('click', () => copiar($('url-plugin').textContent, 'Enlace de Nuvio copiado ✓'));
 
 $('instalar').addEventListener('click', (e) => {

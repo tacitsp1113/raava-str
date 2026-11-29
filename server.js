@@ -32,16 +32,17 @@ function checkIsVercel(req) {
   return host.includes('vercel.app') || process.env.VERCEL === '1';
 }
 
-function getCustomManifest(isVercel, qInfo = null, streamInfo = null) {
+function getCustomManifest(isVercel, qInfo = null, streamInfo = null, provInfo = null) {
   const name = isVercel ? 'TACIT ANIME' : 'TACIT CINEMA';
   const id = isVercel ? 'org.tacit.str.vercel' : 'org.tacit.str';
+  const serverTag = isVercel ? 'Vercel ⚡' : 'Render ☁️';
   let description = isVercel
-    ? '⛩️ Especialidades: Anime, Doramas, Donghua y Retro · Streaming Directo HTTPS'
-    : '🎬 Principal: Hollywood, Estrenos y Series Top · Streaming Directo HTTPS';
+    ? '⚡ Servidor Vercel · Especialidades: Anime, Doramas, Donghua y Retro · Streaming Directo HTTPS'
+    : '⚡ Servidor Render · Principal: Hollywood, Estrenos y Series Top · Streaming Directo HTTPS';
 
   if (qInfo && streamInfo) {
-    const serverTag = isVercel ? 'Vercel ⚡' : 'Render ☁️';
-    description = `⚡ Servidor ${serverTag} · [${qInfo}] · ${streamInfo}`;
+    const pTag = provInfo ? ` (${provInfo})` : '';
+    description = `⚡ Servidor ${serverTag}${pTag} · [${qInfo}] · ${streamInfo}`;
   }
 
   return {
@@ -67,10 +68,12 @@ app.get('/:configuration/manifest.json', (req, res) => {
   const isVercel = checkIsVercel(req);
   const config = parseConfig(req.params.configuration, isVercel);
 
+  const activeProvs = (config.providers?.movie || config.providers?.series || []);
+  const provInfo = `${activeProvs.length} fuentes activas`;
   const qInfo = (config.qualities || ['1080p']).map(q => q.toUpperCase()).join(' · ');
   const streamInfo = `máx ${config.maxTotalWebStreams || 25} streams`;
 
-  const customManifest = getCustomManifest(isVercel, qInfo, streamInfo);
+  const customManifest = getCustomManifest(isVercel, qInfo, streamInfo, provInfo);
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
