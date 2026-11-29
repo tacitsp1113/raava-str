@@ -56,6 +56,7 @@ const IP_LOCKED_DOMAINS = [
   'mivalyo',
   'dinisglows',
   'minochinos',
+  'vibuxer',
   'careercoachingtips',
   'zilla-networks'
 ];

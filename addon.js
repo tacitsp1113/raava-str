@@ -17,12 +17,12 @@ const DEFAULT_ACTIVE_8 = [
   'cuevana',
   'pelishax',
   'allcalidad',
-  'hackstore',
-  'lamovie',
-  'sololatino',
-  'embed69',
   'moviebox',
   'allpeliculasse',
+  'pelispedia',
+  'seriesmetro',
+  'hackstore',
+  'lamovie',
   'pelisplus'
 ];
 
@@ -32,21 +32,25 @@ const TOP_PROVIDERS = [
   'cuevana',
   'pelishax',
   'allcalidad',
+  'moviebox',
+  'allpeliculasse',
+  'pelispedia',
+  'seriesmetro',
   'hackstore',
   'lamovie',
-  'gnula',
-  'embed69',
-  'moviebox',
-  'animeav1',
+  'pelisplus',
+  'latanime',
+  'katanime',
+  'animejl',
   'monoschinos',
   'henaojara',
-  'katanime',
-  'latanime',
-  'animejl',
-  'doramasyt',
   'danimados',
+  'lacartoons',
+  'doramasflix',
+  'doramasyt',
   'tioanime',
-  'lacartoons'
+  'jkanime',
+  'animeav1'
 ];
 
 const MAX_ACTIVE_PROVIDERS = 12;
@@ -451,8 +455,12 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
     if (!s || !s.url) return false;
     const urlLower = s.url.toLowerCase();
 
-    // Descartar imágenes falsas (ej. favicon.png) y CDNs con bloqueo 403 (careercoachingtips, zilla-networks)
-    if (/\.(png|jpg|jpeg|webp|gif|ico|svg)(\?.*)?$/i.test(urlLower) || urlLower.includes('careercoachingtips') || urlLower.includes('zilla-networks')) {
+    // Descartar imágenes falsas (ej. favicon.png) y CDNs con bloqueo 403 / trampas de imágenes (careercoachingtips, zilla-networks, vibuxer, minochinos)
+    if (/\.(png|jpg|jpeg|webp|gif|ico|svg)(\?.*)?$/i.test(urlLower) ||
+        urlLower.includes('careercoachingtips') ||
+        urlLower.includes('zilla-networks') ||
+        urlLower.includes('vibuxer') ||
+        urlLower.includes('minochinos')) {
       return false;
     }
 

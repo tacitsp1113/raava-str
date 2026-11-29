@@ -91,8 +91,8 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
           // Descartar imágenes falsas (ej. favicon.png de Mp4Upload)
           if (/\.(png|jpg|jpeg|webp|gif|ico|svg)(\?.*)?$/i.test(urlLower)) continue;
 
-          // Descartar CDNs con bloqueo 403 (careercoachingtips, zilla-networks)
-          if (urlLower.includes('careercoachingtips') || urlLower.includes('zilla-networks')) continue;
+          // Descartar CDNs con bloqueo 403 o fragmentos falsos de imagen (careercoachingtips, zilla-networks, vibuxer, minochinos)
+          if (urlLower.includes('careercoachingtips') || urlLower.includes('zilla-networks') || urlLower.includes('vibuxer') || urlLower.includes('minochinos')) continue;
 
           const qKey = normalizeQuality(s.quality);
           const srv = extractServer(s.name || s.title);

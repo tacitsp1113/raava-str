@@ -315,26 +315,26 @@ const DEFAULT_RENDER_TOP = [
   'cuevana',
   'pelishax',
   'allcalidad',
-  'hackstore',
-  'lamovie',
-  'sololatino',
-  'embed69',
   'moviebox',
   'allpeliculasse',
+  'pelispedia',
+  'seriesmetro',
+  'hackstore',
+  'lamovie',
   'pelisplus'
 ];
 
 const DEFAULT_VERCEL_TOP = [
-  'animejl',
   'latanime',
   'katanime',
-  'tioanime',
+  'animejl',
+  'monoschinos',
+  'henaojara',
   'danimados',
   'lacartoons',
   'doramasflix',
   'doramasyt',
-  'monoschinos',
-  'henaojara',
+  'tioanime',
   'jkanime',
   'animeav1'
 ];
