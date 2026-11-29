@@ -45,7 +45,8 @@ async function searchPosts(media, postType = 'movies') {
     const query = encodeURIComponent(clean);
     const url = `${API_BASE}/search?post_type=${postType}&query=${query}`;
     const res = await axios.get(url, { headers: HEADERS, timeout: 5000 });
-    const items = res.data?.data;
+    const raw = res.data?.data;
+    const items = (raw && Array.isArray(raw.posts)) ? raw.posts : raw;
     const result = Array.isArray(items) ? items : [];
     setCached(cacheKey, result);
     return result;
@@ -63,7 +64,8 @@ async function getPlayers(postId) {
   try {
     const url = `${API_BASE}/player?post_id=${postId}`;
     const res = await axios.get(url, { headers: HEADERS, timeout: 4000 });
-    const items = res.data?.data;
+    const raw = res.data?.data;
+    const items = (raw && Array.isArray(raw.posts)) ? raw.posts : raw;
     const result = Array.isArray(items) ? items : [];
     setCached(cacheKey, result);
     return result;
@@ -81,7 +83,8 @@ async function getEpisodes(showId) {
   try {
     const url = `${API_BASE}/episodes?post_id=${showId}`;
     const res = await axios.get(url, { headers: HEADERS, timeout: 4000 });
-    const items = res.data?.data;
+    const raw = res.data?.data;
+    const items = (raw && Array.isArray(raw.posts)) ? raw.posts : raw;
     const result = Array.isArray(items) ? items : [];
     setCached(cacheKey, result);
     return result;

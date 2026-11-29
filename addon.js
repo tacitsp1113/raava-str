@@ -468,6 +468,17 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
       return false;
     }
 
+    // ========================================================
+    // PAUSA TEMPORAL DE SERVIDORES (Comentar/descomentar para reactivar)
+    // Para reactivarlos en el futuro, simplemente comenta o vacía este arreglo:
+    // ========================================================
+    const SERVIDORES_PAUSADOS = ['streamwish', 'vidhide'];
+    const srvName = (s.server || '').toLowerCase();
+    const titleLower = (s.title || '').toLowerCase();
+    if (SERVIDORES_PAUSADOS.some(p => srvName.includes(p) || urlLower.includes(p) || titleLower.includes(p))) {
+      return false; // Pausado temporalmente
+    }
+
     const q = (s.qualityKey || '1080p').toLowerCase();
     return allowedQualities.includes(q);
   });

@@ -135,6 +135,12 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
           // Descartar CDNs con bloqueo 403 o fragmentos falsos de imagen (careercoachingtips, zilla-networks, vibuxer, minochinos)
           if (urlLower.includes('careercoachingtips') || urlLower.includes('zilla-networks') || urlLower.includes('vibuxer') || urlLower.includes('minochinos')) continue;
 
+          // ========================================================
+          // PAUSA TEMPORAL DE SERVIDORES (Comentar/descomentar para reactivar)
+          // ========================================================
+          const SERVIDORES_PAUSADOS = ['streamwish', 'vidhide'];
+          if (SERVIDORES_PAUSADOS.some(p => urlLower.includes(p))) continue;
+
           const qKey = normalizeQuality(s.quality);
           const srv = extractServer(s.name || s.title);
           const isVoe = srv.toLowerCase() === 'voe' || urlLower.includes('voe');

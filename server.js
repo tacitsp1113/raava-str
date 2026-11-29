@@ -157,34 +157,6 @@ app.get('/debug/test-voe', async (req, res) => {
   res.json({ testUrl, result, recentLogs: getLogs().slice(0, 8) });
 });
 
-app.get('/debug/test-provider/:id', async (req, res) => {
-  const pId = req.params.id;
-  const tmdb = parseInt(req.query.tmdb || '2660', 10);
-  const type = req.query.type || 'tv';
-  const s = parseInt(req.query.s || '1', 10);
-  const e = parseInt(req.query.e || '1', 10);
-
-  let loadError = null;
-  let mod = null;
-  try {
-    mod = require(`./pluggin-latino-main/providers/${pId}`);
-  } catch (err) {
-    loadError = err.stack || err.message;
-  }
-
-  let streams = [];
-  let streamError = null;
-  if (mod && typeof mod.getStreams === 'function') {
-    try {
-      streams = await mod.getStreams(tmdb, type, s, e);
-    } catch (err) {
-      streamError = err.stack || err.message;
-    }
-  }
-
-  res.json({ provider: pId, loadError, streamError, streamsCount: streams.length, streams });
-});
-
 
 
 // Iniciar Servidor
