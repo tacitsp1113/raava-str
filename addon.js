@@ -32,13 +32,13 @@ const DEFAULT_VERCEL_TOP = [
   'animejl',
   'monoschinos',
   'henaojara',
-  'danimados',
+  'animeav1',
   'lacartoons',
   'doramasyt',
   'doramasflix',
   'mundodonghua',
-  'jkanime',
-  'tioanime'
+  'pelispanda',
+  'moviebox'
 ];
 
 const IS_VERCEL_ENV = process.env.VERCEL === '1';

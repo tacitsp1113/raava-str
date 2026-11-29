@@ -327,13 +327,13 @@ const DEFAULT_VERCEL_TOP = [
   'animejl',
   'monoschinos',
   'henaojara',
-  'danimados',
+  'animeav1',
   'lacartoons',
   'doramasyt',
   'doramasflix',
   'mundodonghua',
-  'jkanime',
-  'tioanime'
+  'pelispanda',
+  'moviebox'
 ];
 
 const DEFAULT_ACTIVE_TOP = IS_VERCEL ? [...DEFAULT_VERCEL_TOP] : [...DEFAULT_RENDER_TOP];

@@ -97,6 +97,10 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
           const qKey = normalizeQuality(s.quality);
           const srv = extractServer(s.name || s.title);
           const isVoe = srv.toLowerCase() === 'voe' || urlLower.includes('voe');
+
+          // Descartar VOE en Danimados porque el IP-lock causa error de reproducción inmediato
+          if (scraper.id === 'danimados' && isVoe) continue;
+
           const srvLabel = isVoe ? 'VOE ⚠️ (Puede fallar)' : srv;
           const lang = s.language || '🇲🇽 Latino';
           const cleanLang = lang.includes('Latino') ? '🇲🇽 Español Latino' : (lang.includes('Castellano') ? '🇪🇸 Castellano' : '🌐 Multi Audio');
