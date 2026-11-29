@@ -451,8 +451,8 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
     if (!s || !s.url) return false;
     const urlLower = s.url.toLowerCase();
 
-    // Descartar CDNs con bloqueo 403 por hotlinking
-    if (urlLower.includes('careercoachingtips')) {
+    // Descartar imágenes falsas (ej. favicon.png) y CDNs con bloqueo 403 (careercoachingtips, zilla-networks)
+    if (/\.(png|jpg|jpeg|webp|gif|ico|svg)(\?.*)?$/i.test(urlLower) || urlLower.includes('careercoachingtips') || urlLower.includes('zilla-networks')) {
       return false;
     }
 

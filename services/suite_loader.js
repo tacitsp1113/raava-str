@@ -50,7 +50,7 @@ function extractServer(nameOrTitle) {
   if (!nameOrTitle) return 'Directo';
   const match = nameOrTitle.match(/\(([^)]+)\)/);
   if (match) return match[1].trim();
-  const servers = ['Vimeos', 'VOE', 'StreamWish', 'VidHide', 'Okru', 'Mp4', 'Filemoon', 'Vidmoly'];
+  const servers = ['Vimeos', 'VOE', 'StreamWish', 'VidHide', 'Okru', 'Uqload', 'YourUpload', 'Sendvid', 'Pixeldrain', 'Mp4Upload', 'Mp4', 'Filemoon', 'Vidmoly'];
   for (const s of servers) {
     if (new RegExp(s, 'i').test(nameOrTitle)) return s;
   }
@@ -87,7 +87,12 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
           if (!s || !s.url) continue;
           if (s.infoHash || s.url.startsWith('magnet:')) continue; // 100% libre de Torrents
           const urlLower = s.url.toLowerCase();
-          if (urlLower.includes('careercoachingtips')) continue;
+
+          // Descartar imágenes falsas (ej. favicon.png de Mp4Upload)
+          if (/\.(png|jpg|jpeg|webp|gif|ico|svg)(\?.*)?$/i.test(urlLower)) continue;
+
+          // Descartar CDNs con bloqueo 403 (careercoachingtips, zilla-networks)
+          if (urlLower.includes('careercoachingtips') || urlLower.includes('zilla-networks')) continue;
 
           const qKey = normalizeQuality(s.quality);
           const srv = extractServer(s.name || s.title);

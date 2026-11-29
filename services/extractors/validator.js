@@ -56,7 +56,8 @@ const IP_LOCKED_DOMAINS = [
   'mivalyo',
   'dinisglows',
   'minochinos',
-  'careercoachingtips'
+  'careercoachingtips',
+  'zilla-networks'
 ];
 
 function isIpLockedServer(url) {

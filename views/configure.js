@@ -325,18 +325,18 @@ const DEFAULT_RENDER_TOP = [
 ];
 
 const DEFAULT_VERCEL_TOP = [
-  'animeav1',
+  'animejl',
+  'latanime',
+  'katanime',
+  'tioanime',
+  'danimados',
+  'lacartoons',
+  'doramasflix',
+  'doramasyt',
   'monoschinos',
   'henaojara',
-  'katanime',
-  'latanime',
-  'animejl',
-  'tioanime',
   'jkanime',
-  'doramasyt',
-  'doramasflix',
-  'danimados',
-  'lacartoons'
+  'animeav1'
 ];
 
 const DEFAULT_ACTIVE_TOP = IS_VERCEL ? [...DEFAULT_VERCEL_TOP] : [...DEFAULT_RENDER_TOP];
