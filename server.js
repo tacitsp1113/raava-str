@@ -51,8 +51,8 @@ app.get('/manifest.json', (req, res) => {
 
 // Endpoint de Manifiesto Configurado: /:configuration/manifest.json
 app.get('/:configuration/manifest.json', (req, res) => {
-  const config = parseConfig(req.params.configuration);
   const isVercel = checkIsVercel(req);
+  const config = parseConfig(req.params.configuration, isVercel);
 
   const qInfo = (config.qualities || ['1080p']).map(q => q.toUpperCase()).join(' · ');
   const streamInfo = `máx ${config.maxTotalWebStreams || 25} streams`;
@@ -67,8 +67,7 @@ app.get('/:configuration/manifest.json', (req, res) => {
 app.get('/:configuration/stream/:type/:id.json', async (req, res) => {
   const { type, id } = req.params;
   const configParam = req.params.configuration;
-  const host = req.get('host') || '';
-  const isVercel = host.includes('vercel.app') || process.env.VERCEL === '1';
+  const isVercel = checkIsVercel(req);
 
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -86,8 +85,7 @@ app.get('/:configuration/stream/:type/:id.json', async (req, res) => {
 // Endpoint de Streams Directo (sin configuración previa): /stream/:type/:id.json
 app.get('/stream/:type/:id.json', async (req, res) => {
   const { type, id } = req.params;
-  const host = req.get('host') || '';
-  const isVercel = host.includes('vercel.app') || process.env.VERCEL === '1';
+  const isVercel = checkIsVercel(req);
 
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');

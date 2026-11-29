@@ -4,7 +4,6 @@ const { cleanTitle } = require('../tmdb');
 const { resolveVoe } = require('../extractors/voe');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveVidhide, resolveStreamwish } = require('../extractors/vidhide');
-const { resolveEmbed69 } = require('../extractors/embed69');
 const { isStreamAlive, isIpLockedServer } = require('../extractors/validator');
 
 const BASE_URL = 'https://pelisplushd.bz';
@@ -144,14 +143,7 @@ async function getPelisplusStreams(media, season = null, episode = null, config 
 
     const streamTargets = [];
     for (const opt of rawOptions.slice(0, 4)) {
-      if (opt.includes('embed69.org')) {
-        const decrypted = await resolveEmbed69(opt);
-        for (const item of decrypted) {
-          if (item.audio === 'Latino' && !isIpLockedServer(item.url)) {
-            streamTargets.push(item.url);
-          }
-        }
-      } else if (!isIpLockedServer(opt)) {
+      if (!isIpLockedServer(opt)) {
         streamTargets.push(opt);
       }
     }

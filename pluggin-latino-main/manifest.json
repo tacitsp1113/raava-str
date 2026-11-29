@@ -42,30 +42,6 @@
       ]
     },
     {
-      "id": "embed69",
-      "name": "Embed69",
-      "description": "Movies & Series in English & Spanish (~5s).",
-      "version": "2.6.9",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/embed69.js",
-      "enabled": true,
-      "logo": "https://i.postimg.cc/SK9YMsHG/embed69.png",
-      "contentLanguage": [
-        "en",
-        "es"
-      ],
-      "formats": [
-        "mp4",
-        "m3u8"
-      ],
-      "limited": false,
-      "supportsExternalPlayer": true
-    },
-    {
       "id": "cinecalidad",
       "name": "CineCalidad",
       "description": "Películas en Latino desde CineCalidad. Vimeos, VOE, StreamWish.",
@@ -209,22 +185,6 @@
       ]
     },
     {
-      "id": "sololatino",
-      "name": "SoloLatino",
-      "description": "Peliculas y series en Latino desde SoloLatino.",
-      "version": "2.6.9",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/sololatino.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
       "id": "tioplus",
       "name": "TioPlus",
       "description": "Peliculas y series en Latino desde TioPlus.",
@@ -299,22 +259,6 @@
         "tv"
       ],
       "filename": "providers/animejl.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
-      "id": "areadocumental",
-      "name": "Area Documental",
-      "description": "Documentales en Español desde Area Documental (video directo, sin embeds de terceros).",
-      "version": "2.7.9",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/areadocumental.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -839,21 +783,6 @@
         "tv"
       ],
       "filename": "providers/cinehdplus.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
-      "id": "documaniatv",
-      "name": "DocumaniaTV",
-      "description": "Documentales en Español desde DocumaniaTV (video directo, sin embeds de terceros).",
-      "version": "2.7.2",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie"
-      ],
-      "filename": "providers/documaniatv.js",
       "enabled": true,
       "contentLanguage": [
         "es"

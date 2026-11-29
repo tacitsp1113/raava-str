@@ -102,6 +102,7 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
   .opcion.grande { border-radius: 18px; padding: 14px 18px 14px 14px; flex: 1 1 200px; }
   .opcion.grande div b { display: block; color: inherit; }
   .badge-top { font-size: 10px; font-weight: 800; background: rgba(0, 210, 255, 0.18); border: 1px solid var(--cian); color: #38bdf8; padding: 2px 7px; border-radius: 999px; margin-left: 6px; letter-spacing: 0.04em; display: inline-flex; align-items: center; vertical-align: middle; }
+  .badge-rank { font-size: 10px; font-weight: 800; background: var(--cian); color: #040914; padding: 2px 7px; border-radius: 999px; margin-left: 6px; letter-spacing: 0.04em; display: inline-flex; align-items: center; vertical-align: middle; }
   .caja-url { display: flex; gap: 10px; align-items: center; background: #040813; border: 1px solid var(--borde); border-radius: 16px; padding: 8px 8px 8px 16px; margin-top: 14px; }
   .caja-url code { flex: 1; color: #7dd3fc; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .caja-url .btn { padding: 10px 16px; font-size: 14px; border-radius: 12px; }
@@ -177,12 +178,12 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
 
       <!-- VISTA FUENTES / SITIOS -->
       <section class="vista" id="v-fuentes">
-        <div class="encabezado"><h1>Sitios</h1><p>Selecciona hasta 8 fuentes activas. Mantener un máximo de 8 fuentes garantiza respuestas veloces en menos de 4 segundos sin saturación.</p></div>
-        <div class="aviso"><span>ⓘ</span><div>Todos los raspadores entregan enlaces limpios bajo el nombre <b>TACIT STR · WEB</b> o <b>TACIT STR 🧲</b>, con audio Latino preferente y sin bloqueos de IP. Las fuentes con insignia <b>⭐ TOP</b> son las más estables y rápidas.</div></div>
+        <div class="encabezado"><h1>Sitios</h1><p>Selecciona hasta 12 fuentes activas. El orden en el que las selecciones define su prioridad en Stremio (la fuente con Prioridad #1 aparecerá primero en tus resultados).</p></div>
+        <div class="aviso"><span>ⓘ</span><div>Todos los raspadores entregan streaming directo HTTPS bajo el nombre <b>${baseUrl.includes('vercel.app') ? 'TACIT ANIME' : 'TACIT CINEMA'}</b>, con audio Latino preferente y sin bloqueos de IP. Las insignias <b>⚡ TOP</b> / <b>⭐ TOP</b> muestran la recomendación oficial (con el puesto #1 al #12), y las insignias <b>Prioridad #N</b> indican el orden exacto que has elegido.</div></div>
         <div style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;align-items:center;">
           <button class="btn btn-claro" id="btn-solo-top" style="font-size:13px;padding:8px 14px;">${baseUrl.includes('vercel.app') ? '⚡ Activar las fuentes TOP de Vercel' : '⭐ Activar las fuentes TOP de Render'}</button>
           <button class="btn btn-claro" id="btn-desactivar-todas" style="font-size:13px;padding:8px 14px;">Desactivar todas</button>
-          <span style="font-size:13px;color:var(--suave);margin-left:auto;" id="lbl-cupo">Cupo: <b>8 de 8</b></span>
+          <span style="font-size:13px;color:var(--suave);margin-left:auto;" id="lbl-cupo">Cupo: <b>12 de 12</b></span>
         </div>
         <div id="lista-fuentes"></div>
       </section>
@@ -235,20 +236,18 @@ const PROVEEDORES_LISTA = [
   { id: 'cuevana', nombre: 'Cuevana (Vimeos / StreamWish)', grupo: 'peliculas' },
   { id: 'pelishax', nombre: 'PelisHax (StreamWish / VidHide)', grupo: 'peliculas' },
   { id: 'allcalidad', nombre: 'AllCalidad (Vimeos)', grupo: 'peliculas' },
+  { id: 'moviebox', nombre: 'MovieBox', grupo: 'peliculas' },
+  { id: 'allpeliculasse', nombre: 'AllPeliculas (Vimeos)', grupo: 'peliculas' },
+  { id: 'pelispedia', nombre: 'PelisPedia', grupo: 'peliculas' },
+  { id: 'seriesmetro', nombre: 'SeriesMetro', grupo: 'peliculas' },
   { id: 'hackstore', nombre: 'HackStore (Vimeos / Directo)', grupo: 'peliculas' },
   { id: 'lamovie', nombre: 'LaMovie', grupo: 'peliculas' },
-  { id: 'gnula', nombre: 'Gnula (StreamWish)', grupo: 'peliculas' },
-  { id: 'moviebox', nombre: 'MovieBox', grupo: 'peliculas' },
-  { id: 'embed69', nombre: 'Embed69', grupo: 'peliculas' },
   { id: 'pelisplus', nombre: 'PelisPlus', grupo: 'peliculas' },
+  { id: 'gnula', nombre: 'Gnula (StreamWish)', grupo: 'peliculas' },
   { id: 'seriesflix', nombre: 'SeriesFlix', grupo: 'peliculas' },
-  { id: 'allpeliculasse', nombre: 'AllPeliculas (Vimeos)', grupo: 'peliculas' },
   { id: 'pelisgo', nombre: 'PelisGo (Latino / Cast)', grupo: 'peliculas' },
-  { id: 'pelispedia', nombre: 'PelisPedia', grupo: 'peliculas' },
-  { id: 'sololatino', nombre: 'SoloLatino', grupo: 'peliculas' },
   { id: 'tioplus', nombre: 'TioPlus', grupo: 'peliculas' },
   { id: 'peliserieshoy', nombre: 'PelisSeriesHoy', grupo: 'peliculas' },
-  { id: 'seriesmetro', nombre: 'SeriesMetro', grupo: 'peliculas' },
   { id: 'peliculasflix', nombre: 'PeliculasFlix', grupo: 'peliculas' },
   { id: 'homecine', nombre: 'HomeCine', grupo: 'peliculas' },
   { id: 'areshd', nombre: 'AresHD', grupo: 'peliculas' },
@@ -258,42 +257,40 @@ const PROVEEDORES_LISTA = [
   { id: 'vitaminagg', nombre: 'VitaminaGG', grupo: 'peliculas' },
   { id: 'vimeus', nombre: 'Vimeus', grupo: 'peliculas' },
 
-  // ⛩️ ANIME
-  { id: 'tioanime', nombre: 'TioAnime', grupo: 'anime', top: true },
-  { id: 'jkanime', nombre: 'JKAnime', grupo: 'anime' },
+  // ⛩️ ANIME (Audio Latino y Subtitulado)
+  { id: 'latanime', nombre: 'LatAnime (Limpio Latino)', grupo: 'anime' },
+  { id: 'katanime', nombre: 'KatAnime (Limpio HD)', grupo: 'anime' },
+  { id: 'animejl', nombre: 'AnimeJL (Directo)', grupo: 'anime' },
   { id: 'monoschinos', nombre: 'MonosChinos', grupo: 'anime' },
-  { id: 'latanime', nombre: 'LatAnime', grupo: 'anime' },
-  { id: 'animejl', nombre: 'AnimeJL', grupo: 'anime' },
-  { id: 'animeav1', nombre: 'AnimeAV1', grupo: 'anime' },
   { id: 'henaojara', nombre: 'Henaojara', grupo: 'anime' },
-  { id: 'katanime', nombre: 'KatAnime', grupo: 'anime' },
+  { id: 'jkanime', nombre: 'JKAnime', grupo: 'anime' },
+  { id: 'tioanime', nombre: 'TioAnime', grupo: 'anime' },
+  { id: 'animeav1', nombre: 'AnimeAV1', grupo: 'anime' },
 
-  // 🐉 DONGHUA
-  { id: 'mundodonghua', nombre: 'MundoDonghua', grupo: 'donghua', top: true },
+  // 📺 CARICATURAS Y RETRO
+  { id: 'danimados', nombre: 'Danimados (Latino Clásicos)', grupo: 'caricaturas' },
+  { id: 'lacartoons', nombre: 'LACartoons (Retro Latino)', grupo: 'caricaturas' },
+
+  // 🎭 DORAMAS (Dramas Asiáticos)
+  { id: 'doramasyt', nombre: 'DoramasYT (Uqload/Streamtape)', grupo: 'doramas' },
+  { id: 'doramasflix', nombre: 'DoramasFlix', grupo: 'doramas' },
+
+  // 🐉 DONGHUA (Animación China)
+  { id: 'mundodonghua', nombre: 'MundoDonghua', grupo: 'donghua' },
   { id: 'reydonghua', nombre: 'ReyDonghua', grupo: 'donghua' },
   { id: 'donghualife', nombre: 'DonghuaLife', grupo: 'donghua' },
 
-  // 🎭 DORAMAS
-  { id: 'doramasflix', nombre: 'DoramasFlix', grupo: 'doramas', top: true },
-  { id: 'doramasyt', nombre: 'DoramasYT', grupo: 'doramas' },
-
-  // 📺 CARICATURAS Y RETRO
-  { id: 'lacartoons', nombre: 'LACartoons (Retro Latino)', grupo: 'caricaturas', top: true },
-  { id: 'danimados', nombre: 'Danimados (Latino)', grupo: 'caricaturas' },
-
-  // 🌐 ESPECIALES Y DOCUMENTALES
+  // 🌐 ESPECIALES Y CANALES
   { id: 'plutotv', nombre: 'Pluto TV (Oficial)', grupo: 'especiales' },
-  { id: 'rcn', nombre: 'RCN Total (Colombia)', grupo: 'especiales' },
-  { id: 'areadocumental', nombre: 'Area Documental', grupo: 'especiales' },
-  { id: 'documaniatv', nombre: 'DocumaniaTV', grupo: 'especiales' }
+  { id: 'rcn', nombre: 'RCN Total (Colombia)', grupo: 'especiales' }
 ];
 
 const GRUPOS = {
   peliculas: ['🎬 Películas y Series (Directo)', 'Cine, series y estrenos con streaming directo HTTPS'],
   anime: ['⛩️ Anime', 'Animación japonesa en audio latino y subtitulado'],
-  donghua: ['🐉 Donghua', 'Animación china subtitulada'],
-  doramas: ['🎭 Doramas', 'Dramas asiáticos'],
   caricaturas: ['📺 Caricaturas y retro', 'Series animadas clásicas de TV'],
+  doramas: ['🎭 Doramas', 'Dramas asiáticos'],
+  donghua: ['🐉 Donghua', 'Animación china subtitulada'],
   especiales: ['🌐 Especiales y respaldo', 'Fuentes adicionales de streaming directo']
 };
 
@@ -332,11 +329,11 @@ const DEFAULT_VERCEL_TOP = [
   'henaojara',
   'danimados',
   'lacartoons',
-  'doramasflix',
   'doramasyt',
-  'tioanime',
+  'doramasflix',
+  'mundodonghua',
   'jkanime',
-  'animeav1'
+  'tioanime'
 ];
 
 const DEFAULT_ACTIVE_TOP = IS_VERCEL ? [...DEFAULT_VERCEL_TOP] : [...DEFAULT_RENDER_TOP];
@@ -447,21 +444,35 @@ function guardar() {
 }
 
 function pintarFuentes() {
-  const act = new Set(activos());
-  const topIds = new Set(DEFAULT_ACTIVE_TOP);
+  const actArray = activos();
+  const actSet = new Set(actArray);
+  const topList = DEFAULT_ACTIVE_TOP;
+  const topSet = new Set(topList);
+
   $('lista-fuentes').innerHTML = Object.entries(GRUPOS).map(([g, [nombre, desc]]) => {
     const lista = PROVEEDORES_LISTA.filter(p => p.grupo === g);
     if (!lista.length) return '';
-    const on = lista.filter(p => act.has(p.id)).length;
+    const on = lista.filter(p => actSet.has(p.id)).length;
 
     return '<div class="tarjeta grupo-prov">' +
       '<header><h3>' + nombre + '<small>' + desc + ' · ' + on + ' de ' + lista.length + '</small></h3>' +
       '<div class="botones-grupo"><button class="pastilla" data-top="' + g + '">' + (IS_VERCEL ? '⚡ TOP' : '⭐ TOP') + '</button><button class="pastilla" data-ninguno="' + g + '">Ninguno</button></div></header>' +
       '<div class="opciones">' +
       lista.map(p => {
-        const isTop = topIds.has(p.id);
-        const topBadge = isTop ? '<span class="badge-top">' + (IS_VERCEL ? '⚡ TOP' : '⭐ TOP') + '</span>' : '';
-        return '<div class="opcion ' + (act.has(p.id) ? 'on' : '') + '" data-prov="' + esc(p.id) + '">' + CHECK + esc(p.nombre) + topBadge + '</div>';
+        const isAct = actSet.has(p.id);
+        const userPos = isAct ? actArray.indexOf(p.id) : -1;
+        const topPos = topSet.has(p.id) ? topList.indexOf(p.id) : -1;
+
+        let badge = '';
+        if (isAct) {
+          badge = '<span class="badge-rank">Prioridad #' + (userPos + 1) + '</span>';
+        } else if (topPos >= 0) {
+          badge = '<span class="badge-top">' + (IS_VERCEL ? '⚡ #' : '⭐ #') + (topPos + 1) + ' TOP</span>';
+        }
+
+        return '<div class="opcion ' + (isAct ? 'on' : '') + '" data-prov="' + esc(p.id) + '">' +
+          CHECK + esc(p.nombre) + badge +
+          '</div>';
       }).join('') +
       '</div></div>';
   }).join('');
@@ -518,7 +529,7 @@ if (btnSoloTop) {
     config.proveedores = [...DEFAULT_ACTIVE_TOP];
     pintarFuentes();
     guardar();
-    toast('Activadas las 8 fuentes recomendadas de ' + (IS_VERCEL ? 'Vercel ⚡' : 'Render ☁️'));
+    toast('Activadas las ' + DEFAULT_ACTIVE_TOP.length + ' fuentes recomendadas de ' + (IS_VERCEL ? 'Vercel ⚡' : 'Render ☁️') + ' (Prioridad #1 al #' + DEFAULT_ACTIVE_TOP.length + ')');
   });
 }
 

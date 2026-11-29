@@ -11,7 +11,7 @@ const { getHackstoreStreams } = require('./services/providers/hackstore');
 const { getTioanimeStreams } = require('./services/providers/tioanime');
 const { addLog } = require('./services/logger');
 
-const DEFAULT_ACTIVE_8 = [
+const DEFAULT_RENDER_TOP = [
   'pelispanda',
   'cinecalidad',
   'cuevana',
@@ -26,19 +26,7 @@ const DEFAULT_ACTIVE_8 = [
   'pelisplus'
 ];
 
-const TOP_PROVIDERS = [
-  'pelispanda',
-  'cinecalidad',
-  'cuevana',
-  'pelishax',
-  'allcalidad',
-  'moviebox',
-  'allpeliculasse',
-  'pelispedia',
-  'seriesmetro',
-  'hackstore',
-  'lamovie',
-  'pelisplus',
+const DEFAULT_VERCEL_TOP = [
   'latanime',
   'katanime',
   'animejl',
@@ -46,11 +34,19 @@ const TOP_PROVIDERS = [
   'henaojara',
   'danimados',
   'lacartoons',
-  'doramasflix',
   'doramasyt',
-  'tioanime',
+  'doramasflix',
+  'mundodonghua',
   'jkanime',
-  'animeav1'
+  'tioanime'
+];
+
+const IS_VERCEL_ENV = process.env.VERCEL === '1';
+const DEFAULT_ACTIVE_12 = IS_VERCEL_ENV ? DEFAULT_VERCEL_TOP : DEFAULT_RENDER_TOP;
+
+const TOP_PROVIDERS = [
+  ...DEFAULT_RENDER_TOP,
+  ...DEFAULT_VERCEL_TOP
 ];
 
 const MAX_ACTIVE_PROVIDERS = 12;
@@ -58,8 +54,8 @@ const MAX_ACTIVE_PROVIDERS = 12;
 const DEFAULT_CONFIG = {
   mode: 'scrapers',
   providers: {
-    movie: [...DEFAULT_ACTIVE_8],
-    series: [...DEFAULT_ACTIVE_8]
+    movie: [...DEFAULT_ACTIVE_12],
+    series: [...DEFAULT_ACTIVE_12]
   },
   qualities: ['4k', '1080p', '720p'],
   filtrarMuertos: true,
@@ -78,29 +74,37 @@ function setCachedStreams(key, data) {
 
 const TORRENT_SCRAPERS_SET = new Set(['4khdhub', 'uhdmovies', 'hdhub4u', 'showbox', 'videasy', 'vidfast', 'vidlink']);
 
-function capProvidersList(list) {
-  if (!Array.isArray(list) || list.length === 0) return [...DEFAULT_ACTIVE_8];
+function capProvidersList(list, isVercel = false) {
+  const isVercelEffective = Boolean(isVercel || IS_VERCEL_ENV);
+  const defaultList = isVercelEffective ? DEFAULT_VERCEL_TOP : DEFAULT_RENDER_TOP;
+  if (!Array.isArray(list) || list.length === 0) return [...defaultList];
 
-  // 1. Descartar scrapers de torrents y nombres obsoletos
-  let cleaned = list.filter(p => !TORRENT_SCRAPERS_SET.has(p) && p !== 'cuevana3' && p !== 'cuevana8' && p !== 'cuevanabiz');
+  // 1. Descartar scrapers de torrents, nombres muertos y obsoletos
+  const DEAD_OR_TORRENTS = new Set([
+    '4khdhub', 'uhdmovies', 'hdhub4u', 'showbox', 'videasy', 'vidfast', 'vidlink',
+    'cuevana3', 'cuevana8', 'cuevanabiz',
+    'areadocumental', 'documaniatv', 'sololatino', 'embed69'
+  ]);
+  const cleaned = list.filter(p => p && !DEAD_OR_TORRENTS.has(p));
 
-  // Si tras filtrar quedó vacía, recurrir a los 8 recomendados
-  if (cleaned.length === 0) return [...DEFAULT_ACTIVE_8];
+  // Si tras filtrar quedó vacía, recurrir a los recomendados
+  if (cleaned.length === 0) return [...defaultList];
 
-  // 2. Ordenar por prioridad y respetar estrictamente la selección del usuario
-  const sorted = [...cleaned].sort((a, b) => {
-    const aRank = TOP_PROVIDERS.indexOf(a);
-    const bRank = TOP_PROVIDERS.indexOf(b);
-    const aVal = aRank === -1 ? 999 : aRank;
-    const bVal = bRank === -1 ? 999 : bRank;
-    return aVal - bVal;
-  });
-
-  return sorted.slice(0, MAX_ACTIVE_PROVIDERS);
+  // 2. Preservar estrictamente el orden de selección del usuario (deduplicando)
+  const unique = [...new Set(cleaned)];
+  return unique.slice(0, MAX_ACTIVE_PROVIDERS);
 }
 
-function parseConfig(raw) {
-  let fallback = DEFAULT_CONFIG;
+function parseConfig(raw, isVercel = false) {
+  const isVercelEffective = Boolean(isVercel || IS_VERCEL_ENV);
+  const defaultList = isVercelEffective ? DEFAULT_VERCEL_TOP : DEFAULT_RENDER_TOP;
+  const fallback = {
+    ...DEFAULT_CONFIG,
+    providers: {
+      movie: [...defaultList],
+      series: [...defaultList]
+    }
+  };
   if (!raw || typeof raw !== 'string' || raw === 'manifest.json') return fallback;
   try {
     let parsed;
@@ -110,29 +114,29 @@ function parseConfig(raw) {
     } catch (_) {
       parsed = JSON.parse(decodeURIComponent(raw));
     }
-    const cfg = { ...DEFAULT_CONFIG, ...parsed };
+    const cfg = { ...fallback, ...parsed };
 
     if (Array.isArray(cfg.providers)) {
-      const capped = capProvidersList(cfg.providers);
+      const capped = capProvidersList(cfg.providers, isVercelEffective);
       cfg.providers = {
         movie: [...capped],
         series: [...capped]
       };
     } else if (!cfg.providers || typeof cfg.providers !== 'object') {
       cfg.providers = {
-        movie: [...DEFAULT_ACTIVE_8],
-        series: [...DEFAULT_ACTIVE_8]
+        movie: [...defaultList],
+        series: [...defaultList]
       };
     } else {
       cfg.providers = {
-        movie: capProvidersList(cfg.providers.movie),
-        series: capProvidersList(cfg.providers.series)
+        movie: capProvidersList(cfg.providers.movie, isVercelEffective),
+        series: capProvidersList(cfg.providers.series, isVercelEffective)
       };
     }
 
     return cfg;
   } catch (_) {
-    return DEFAULT_CONFIG;
+    return fallback;
   }
 }
 
@@ -158,7 +162,7 @@ const manifest = {
  */
 async function resolveStreams(type, id, rawConfig, isVercel = false) {
   const isVercelEffective = Boolean(isVercel || process.env.VERCEL === '1');
-  const config = parseConfig(rawConfig);
+  const config = parseConfig(rawConfig, isVercelEffective);
   const provKey = JSON.stringify(config.providers || {});
   const cacheKey = `${provKey}:${config.maxTotalWebStreams}:${type}:${id}`;
 
