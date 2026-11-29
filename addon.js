@@ -148,7 +148,7 @@ const manifest = {
   logo: 'https://raava-str-1.onrender.com/logo.png',
   background: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=1920&q=80',
   resources: ['stream'],
-  types: ['movie', 'series', 'anime'],
+  types: ['movie', 'series'],
   idPrefixes: ['tt', 'tmdb'],
   catalogs: [],
   behaviorHints: {

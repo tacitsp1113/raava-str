@@ -6,13 +6,41 @@ const { addLog } = require('./logger');
 let manifestData = null;
 const loadedModules = new Map();
 
+// Registro estático para forzar a bundlers serverless (Vercel @vercel/nft) a incluir los raspadores
+const STATIC_PROVIDERS = {
+  latanime: () => require('../pluggin-latino-main/providers/latanime'),
+  katanime: () => require('../pluggin-latino-main/providers/katanime'),
+  animejl: () => require('../pluggin-latino-main/providers/animejl'),
+  monoschinos: () => require('../pluggin-latino-main/providers/monoschinos'),
+  henaojara: () => require('../pluggin-latino-main/providers/henaojara'),
+  animeav1: () => require('../pluggin-latino-main/providers/animeav1'),
+  lacartoons: () => require('../pluggin-latino-main/providers/lacartoons'),
+  doramasyt: () => require('../pluggin-latino-main/providers/doramasyt'),
+  doramasflix: () => require('../pluggin-latino-main/providers/doramasflix'),
+  mundodonghua: () => require('../pluggin-latino-main/providers/mundodonghua'),
+  moviebox: () => require('../pluggin-latino-main/providers/moviebox'),
+  pelispanda: () => require('../pluggin-latino-main/providers/pelispanda'),
+  pelishax: () => require('../pluggin-latino-main/providers/pelishax'),
+  allcalidad: () => require('../pluggin-latino-main/providers/allcalidad'),
+  pelispedia: () => require('../pluggin-latino-main/providers/pelispedia'),
+  seriesmetro: () => require('../pluggin-latino-main/providers/seriesmetro'),
+  jkanime: () => require('../pluggin-latino-main/providers/jkanime'),
+  tioanime: () => require('../pluggin-latino-main/providers/tioanime'),
+  reydonghua: () => require('../pluggin-latino-main/providers/reydonghua'),
+  donghualife: () => require('../pluggin-latino-main/providers/donghualife')
+};
+
 function getManifest() {
   if (!manifestData) {
-    const manifestPath = path.join(__dirname, '..', 'pluggin-latino-main', 'manifest.json');
-    if (fs.existsSync(manifestPath)) {
-      manifestData = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-    } else {
-      manifestData = { scrapers: [] };
+    try {
+      manifestData = require('../pluggin-latino-main/manifest.json');
+    } catch (_) {
+      const manifestPath = path.join(__dirname, '..', 'pluggin-latino-main', 'manifest.json');
+      if (fs.existsSync(manifestPath)) {
+        manifestData = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+      } else {
+        manifestData = { scrapers: [] };
+      }
     }
   }
   return manifestData;
@@ -22,6 +50,19 @@ function getProviderModule(scraper) {
   if (loadedModules.has(scraper.id)) {
     return loadedModules.get(scraper.id);
   }
+
+  // 1. Carga estática si está en el registro (óptimo para Vercel)
+  if (STATIC_PROVIDERS[scraper.id]) {
+    try {
+      const mod = STATIC_PROVIDERS[scraper.id]();
+      loadedModules.set(scraper.id, mod);
+      return mod;
+    } catch (err) {
+      console.error(`[Suite] Error cargando raspador estático ${scraper.id}:`, err.message);
+    }
+  }
+
+  // 2. Carga dinámica de respaldo
   try {
     const fullPath = path.join(__dirname, '..', 'pluggin-latino-main', scraper.filename);
     if (fs.existsSync(fullPath)) {

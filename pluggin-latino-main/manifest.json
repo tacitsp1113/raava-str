@@ -613,22 +613,6 @@
       ]
     },
     {
-      "id": "danimados",
-      "name": "Danimados",
-      "description": "Series animadas y caricaturas en Español Latino desde Danimados.",
-      "version": "1.0.6",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/danimados.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
       "id": "pelishax",
       "name": "PelisHax",
       "description": "Peliculas y series en Latino, Castellano y Subtitulado desde PelisHax (pelishaxpro.com).",

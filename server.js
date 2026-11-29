@@ -9,6 +9,17 @@ const PORT = process.env.PORT || 7000;
 
 app.use(express.json());
 
+// Middleware CORS universal y manejo de preflight OPTIONS para Stremio Web y apps nativas
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Headers', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+  next();
+});
+
 // Logo estático
 app.get('/logo.png', (req, res) => {
   res.sendFile(path.join(__dirname, 'logo.png'));
@@ -45,6 +56,8 @@ function getCustomManifest(isVercel, qInfo = null, streamInfo = null) {
 app.get('/manifest.json', (req, res) => {
   const isVercel = checkIsVercel(req);
   res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Headers', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.json(getCustomManifest(isVercel));
 });
@@ -59,6 +72,8 @@ app.get('/:configuration/manifest.json', (req, res) => {
 
   const customManifest = getCustomManifest(isVercel, qInfo, streamInfo);
   res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Headers', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.json(customManifest);
 });
