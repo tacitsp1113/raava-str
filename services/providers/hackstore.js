@@ -1,6 +1,7 @@
 const axios = require('axios');
 const { cleanTitle } = require('../tmdb');
 const { rankCandidates } = require('../matcher');
+const { buildStreamObject } = require('../formatter');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveVoe } = require('../extractors/voe');
 const { isStreamAlive } = require('../extractors/validator');
@@ -137,42 +138,17 @@ async function resolveDirectPlayer(player, media = null, season = null, episode 
   const isAlive = await isStreamAlive(resolved.url, resolved.headers);
   if (!isAlive) return null;
 
-  const rawQuality = player.quality || resolved.quality || '1080p';
-  let qualityKey = '1080p';
-  if (/4k|2160p/i.test(rawQuality)) qualityKey = '4k';
-  else if (/720p/i.test(rawQuality)) qualityKey = '720p';
-  else if (/480p|sd/i.test(rawQuality)) qualityKey = '480p';
-
-  const codec = qualityKey === '4k' ? 'HEVC · HDR' : 'H.264 · SDR';
-  const line1 = `🎬 ${qualityKey.toUpperCase()} · ${codec} · ${serverName}`;
-  const line2 = `🇲🇽 Español Latino`;
-  const line3 = (season && episode) ? `⚡ HackStore · T${season}E${episode}` : `⚡ HackStore`;
-
-  const reqHeaders = (resolved.headers && Object.keys(resolved.headers).length > 0) ? resolved.headers : null;
-
-  return {
+  return buildStreamObject({
     provider: 'hackstore',
-    server: serverName,
-    serverTier: 1,
-    isDirect: true,
-    qualityKey,
-    seeders: 999,
-    name: 'TACIT STR · WEB',
-    title: `${line1}\n${line2}\n${line3}`,
+    serverName,
     url: resolved.url,
-    headers: reqHeaders || undefined,
-    subtitles: (resolved.subtitles || []).map(s => ({
-      id: s.lang,
-      url: s.url,
-      lang: s.lang === 'spa' ? 'Spanish' : 'English'
-    })),
-    behaviorHints: reqHeaders ? {
-      proxyHeaders: {
-        request: reqHeaders
-      },
-      notWebReady: true
-    } : undefined
-  };
+    quality: player.quality || resolved.quality || '1080p',
+    language: 'latino',
+    season,
+    episode,
+    headers: resolved.headers,
+    subtitles: resolved.subtitles
+  });
 }
 
 async function getHackstoreStreams(media, season = null, episode = null, config = {}) {
@@ -188,7 +164,7 @@ async function getHackstoreStreams(media, season = null, episode = null, config 
       posts = await searchPosts(media, 'movies');
     }
 
-    const matched = findBestMatch(posts, media);
+    const matched = findBestMatch(posts, media, isSeries);
     if (!matched || !matched._id) return [];
 
     let targetId = matched._id;

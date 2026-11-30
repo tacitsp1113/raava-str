@@ -1,7 +1,8 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
 const { cleanTitle } = require('../tmdb');
-const { rankCandidates } = require('../matcher');
+const { rankCandidates, matchEpisode, extractSearchQueries } = require('../matcher');
+const { buildStreamObject } = require('../formatter');
 const { resolveVoe } = require('../extractors/voe');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveVidhide, resolveStreamwish } = require('../extractors/vidhide');
@@ -57,9 +58,11 @@ async function getPelisplusStreams(media, season = null, episode = null, config 
   const maxStreams = config.maxWebStreamsPerProvider || 2;
   const isSeries = Boolean(season && episode);
 
-  let searchResults = await searchPelisplus(media.title);
-  if (searchResults.length === 0 && media.originalTitle && media.originalTitle !== media.title) {
-    searchResults = await searchPelisplus(media.originalTitle);
+  const queries = extractSearchQueries(media);
+  let searchResults = [];
+  for (const q of queries) {
+    searchResults = await searchPelisplus(q);
+    if (searchResults.length > 0) break;
   }
 
   const matched = findBestMatch(searchResults, media, isSeries);
@@ -75,9 +78,8 @@ async function getPelisplusStreams(media, season = null, episode = null, config 
 
       $('a[href*="/temporada/"][href*="/capitulo/"], .seasons-episodes a, .episode-item').each((_, el) => {
         const href = $(el).attr('href');
-        if (!href) return;
-        const match = href.match(/\/temporada\/(\d+)\/capitulo\/(\d+)/i) || $(el).text().match(/(\d+)x(\d+)/);
-        if (match && parseInt(match[1], 10) === parseInt(season, 10) && parseInt(match[2], 10) === parseInt(episode, 10)) {
+        const text = $(el).text();
+        if (matchEpisode(text, href, season, episode)) {
           epHref = href.startsWith('http') ? href : `${BASE_URL}${href}`;
         }
       });
@@ -139,29 +141,17 @@ async function getPelisplusStreams(media, season = null, episode = null, config 
       const alive = await isStreamAlive(resolved.url, resolved.headers || {}, 1500);
       if (!alive) return null;
 
-      const quality = resolved.quality || '1080p';
-      const qualityKey = quality.toLowerCase().includes('4k') ? '4k' : quality.toLowerCase().includes('720') ? '720p' : '1080p';
-
-      const qBadge = quality.toUpperCase();
-      const line1 = `🎬 ${qBadge} · SDR`;
-      const line2 = `🇲🇽 ES`;
-      const line3 = isSeries
-        ? `⚡ T${season} · E${episode}`
-        : `⚡ ${media?.title || 'Video'}`;
-
-      return {
+      return buildStreamObject({
         provider: 'pelisplus',
-        isDirect: true,
-        qualityKey,
-        server,
-        seeders: 999,
-        name: 'TACIT STR · WEB',
-        title: `${line1}\n${line2}\n${line3}`,
+        serverName: server,
         url: resolved.url,
-        behaviorHints: {
-          notWebReady: false
-        }
-      };
+        quality: resolved.quality || '1080p',
+        language: 'latino',
+        season,
+        episode,
+        headers: resolved.headers,
+        subtitles: resolved.subtitles
+      });
     });
 
     const streams = (await Promise.all(promises)).filter(Boolean);

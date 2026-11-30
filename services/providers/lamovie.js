@@ -1,5 +1,7 @@
 const axios = require('axios');
 const { cleanTitle } = require('../tmdb');
+const { rankCandidates, extractSearchQueries } = require('../matcher');
+const { buildStreamObject } = require('../formatter');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveVoe } = require('../extractors/voe');
 const { resolveVidhide, resolveStreamwish } = require('../extractors/vidhide');
@@ -27,49 +29,24 @@ async function searchLaMovie(query) {
 
 function findBestMatch(posts, media, isSeries = false) {
   if (!posts || posts.length === 0) return null;
-  const targetClean = media.cleanTitle || cleanTitle(media.title || '');
-  const targetOriginalClean = media.cleanOriginalTitle || cleanTitle(media.originalTitle || '');
-  const targetYear = media.year;
-
-  const validTypes = isSeries ? ['tvshows', 'animes'] : ['movies'];
-  const candidates = posts.filter(p => validTypes.includes(p.type));
-  const pool = candidates.length > 0 ? candidates : posts;
-
-  // 1. Título exacto limpio
-  for (const post of pool) {
-    const cTitle = cleanTitle(post.title || '');
-    const cOrig = cleanTitle(post.original_title || '');
-    if (cTitle === targetClean || cOrig === targetOriginalClean || cTitle === targetOriginalClean) {
-      return post;
-    }
-  }
-
-  // 2. Coincidencia por año e inclusión
-  if (targetYear) {
-    for (const post of pool) {
-      const year = post.release_date ? parseInt(post.release_date.slice(0, 4), 10) : null;
-      if (year && Math.abs(year - targetYear) <= 1) {
-        const cTitle = cleanTitle(post.title || '');
-        if (cTitle.includes(targetClean) || targetClean.includes(cTitle)) {
-          return post;
-        }
-      }
-    }
-  }
-
-  return pool[0] || null;
+  const normalized = posts.map(p => ({
+    ...p,
+    year: p.release_date ? parseInt(p.release_date.slice(0, 4), 10) : null,
+    href: p.slug ? (isSeries ? `/serie/${p.slug}` : `/pelicula/${p.slug}`) : ''
+  }));
+  const ranked = rankCandidates(normalized, media, isSeries);
+  return ranked.length > 0 ? ranked[0] : null;
 }
 
 async function getLaMovieStreams(media, season = null, episode = null, config = {}) {
   const isSeries = Boolean(season && episode);
   const maxStreams = config.maxWebStreamsPerProvider || 2;
 
-  let posts = await searchLaMovie(media.title);
-  if (posts.length === 0 && media.originalTitle && media.originalTitle !== media.title) {
-    posts = await searchLaMovie(media.originalTitle);
-  }
-  if (posts.length === 0 && media.cleanTitle) {
-    posts = await searchLaMovie(media.cleanTitle);
+  const queries = extractSearchQueries(media);
+  let posts = [];
+  for (const q of queries) {
+    posts = await searchLaMovie(q);
+    if (posts.length > 0) break;
   }
 
   const post = findBestMatch(posts, media, isSeries);
@@ -141,33 +118,23 @@ async function getLaMovieStreams(media, season = null, episode = null, config = 
         if (resolved && resolved.url) {
           const alive = await isStreamAlive(resolved.url, resolved.headers || {}, 1500);
           if (alive) {
-            const isLatino = (embed.lang || '').toLowerCase().includes('latino');
-            const audioBadge = isLatino ? '🇲🇽 ES (Latino)' : '🌐 Multi';
-            const quality = resolved.quality || '1080p';
-            const qualityKey = quality.toLowerCase().includes('4k') ? '4k' : quality.toLowerCase().includes('720') ? '720p' : '1080p';
-
-            const line1 = `🎬 ${qualityKey.toUpperCase()} · ${serverName}`;
-            const line2 = audioBadge;
-            const line3 = `⚡ LaMovie${isSeries ? ` · T${season} · E${episode}` : ''}`;
-
-            streams.push({
-              name: 'TACIT STR',
-              title: `${line1}\n${line2}\n${line3}`,
+            const s = buildStreamObject({
+              provider: 'lamovie',
+              serverName,
               url: resolved.url,
-              behaviorHints: {
-                notWebReady: false
-              },
-              subtitles: resolved.subtitles && resolved.subtitles.length > 0 ? resolved.subtitles : undefined,
-              qualityKey,
-              isDirect: true,
-              seeders: 999,
-              provider: 'lamovie'
+              quality: resolved.quality || '1080p',
+              language: embed.lang || 'latino',
+              season,
+              episode,
+              headers: resolved.headers,
+              subtitles: resolved.subtitles
             });
+            streams.push(s);
 
             if (streams.length >= maxStreams) break;
           }
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     return streams;

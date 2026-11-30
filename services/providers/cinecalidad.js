@@ -1,7 +1,8 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
 const { cleanTitle } = require('../tmdb');
-const { rankCandidates } = require('../matcher');
+const { rankCandidates, matchEpisode, extractSearchQueries } = require('../matcher');
+const { buildStreamObject } = require('../formatter');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveVoe } = require('../extractors/voe');
 const { resolveVidhide, resolveStreamwish } = require('../extractors/vidhide');
@@ -130,49 +131,31 @@ async function resolveOption(optionUrl, media = null, season = null, episode = n
   const alive = await isStreamAlive(resolved.url, resolved.headers || {}, 1800);
   if (!alive) return null;
 
-  const quality = resolved.quality || '1080p';
-  const qualityKey = quality.toLowerCase().includes('4k') ? '4k' : quality.toLowerCase().includes('720') ? '720p' : '1080p';
-
-  const qBadge = quality.toUpperCase();
-  const codec = qualityKey === '4k' ? 'HEVC · HDR' : 'H.264 · SDR';
-  const line1 = `🎬 ${qBadge} · ${codec} · ${serverName}`;
-  const line2 = `🇲🇽 Español Latino`;
-  const line3 = (season && episode) ? `⚡ CineCalidad · T${season}E${episode}` : `⚡ CineCalidad`;
-
-  return {
+  return buildStreamObject({
     provider: 'cinecalidad',
-    server: serverName,
-    serverTier: 1,
-    isDirect: true,
-    qualityKey,
-    seeders: 999,
-    name: 'TACIT STR · WEB',
-    title: `${line1}\n${line2}\n${line3}`,
+    serverName,
     url: resolved.url,
-    headers: (resolved.headers && Object.keys(resolved.headers).length > 0) ? resolved.headers : undefined,
-    subtitles: (resolved.subtitles || []).map(s => ({
-      id: s.lang,
-      url: s.url,
-      lang: s.lang === 'spa' ? 'Spanish' : 'English'
-    })),
-    behaviorHints: (resolved.headers && Object.keys(resolved.headers).length > 0) ? {
-      proxyHeaders: {
-        request: resolved.headers
-      },
-      notWebReady: true
-    } : undefined
-  };
+    quality: resolved.quality || '1080p',
+    language: 'latino',
+    season,
+    episode,
+    headers: resolved.headers,
+    subtitles: resolved.subtitles
+  });
 }
 
 async function getCinecalidadStreams(media, season = null, episode = null, config = {}) {
   const maxStreams = config.maxWebStreamsPerProvider || 2;
   const isSeries = Boolean(season && episode);
 
+  const queries = extractSearchQueries(media);
+
   for (const base of BASES) {
     try {
-      let searchResults = await searchCinecalidad(base, media.title);
-      if (searchResults.length === 0 && media.originalTitle && media.originalTitle !== media.title) {
-        searchResults = await searchCinecalidad(base, media.originalTitle);
+      let searchResults = [];
+      for (const q of queries) {
+        searchResults = await searchCinecalidad(base, q);
+        if (searchResults.length > 0) break;
       }
 
       const rankedResults = rankCandidates(searchResults, media, isSeries);
@@ -195,8 +178,7 @@ async function getCinecalidadStreams(media, season = null, episode = null, confi
             $('div.se-c div.se-a ul.episodios li, .episodios li').each((_, el) => {
               const epText = $(el).text();
               const epLink = $(el).find('a').attr('href') || '';
-              const sMatch = epText.match(/S(\d+)\s*[-xXEe]\s*E?(\d+)/i) || epText.match(/(\d+)\s*[-xX]\s*(\d+)/) || epText.match(/T(\d+)\s*E(\d+)/i) || epLink.match(/s(\d+)-e(\d+)/i) || epLink.match(/(\d+)x(\d+)/i);
-              if (sMatch && parseInt(sMatch[1], 10) === parseInt(season, 10) && parseInt(sMatch[2], 10) === parseInt(episode, 10)) {
+              if (matchEpisode(epText, epLink, season, episode)) {
                 if (epLink) foundEpUrl = epLink;
               }
             });

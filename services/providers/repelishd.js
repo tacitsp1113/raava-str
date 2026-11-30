@@ -2,6 +2,7 @@ const axios = require('axios');
 const cheerio = require('cheerio');
 const { resolveDropload } = require('../extractors/dropload');
 const { isStreamAlive } = require('../extractors/validator');
+const { buildStreamObject } = require('../formatter');
 
 const EMBED_HOST = 'https://playlatinsrc.co';
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
@@ -140,25 +141,17 @@ async function getStreams(type, id, extra = {}) {
         if (resolved && resolved.url) {
           const isAlive = await isStreamAlive(resolved.url, resolved.headers);
           if (isAlive) {
-            const cleanLang = langLabel === 'Latino' ? '🇲🇽 Español Latino' : (langLabel === 'Castellano' ? '🇪🇸 Castellano' : '🌐 Subtitulado');
-            streams.push({
+            const s = buildStreamObject({
               provider: 'repelishd',
-              server: 'Dropload',
-              serverTier: 2,
-              isDirect: true,
-              qualityKey: '1080p',
-              seeders: 999,
-              name: 'TACIT STR · WEB',
-              title: `🎬 1080P · H.264 · SDR · Dropload\n${cleanLang}\n⚡ RepelisHD`,
+              serverName: 'Dropload',
               url: resolved.url,
-              headers: (resolved.headers && Object.keys(resolved.headers).length > 0) ? resolved.headers : undefined,
-              behaviorHints: {
-                notWebReady: false,
-                proxyHeaders: {
-                  request: resolved.headers
-                }
-              }
+              quality: '1080p',
+              language: langLabel,
+              season,
+              episode,
+              headers: resolved.headers
             });
+            streams.push(s);
           }
         }
       } catch (_) {}

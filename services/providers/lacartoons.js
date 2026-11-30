@@ -1,6 +1,8 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
 const { cleanTitle } = require('../tmdb');
+const { rankCandidates, extractSearchQueries } = require('../matcher');
+const { buildStreamObject } = require('../formatter');
 const { resolveVidhide } = require('../extractors/vidhide');
 const { isStreamAlive, isIpLockedServer } = require('../extractors/validator');
 
@@ -37,19 +39,8 @@ async function searchLACartoons(query) {
 }
 
 function findBestMatch(results, media) {
-  if (!results || results.length === 0) return null;
-  const targetClean = media.cleanTitle || cleanTitle(media.title || '');
-  const targetOriginalClean = media.cleanOriginalTitle || cleanTitle(media.originalTitle || '');
-
-  for (const item of results) {
-    const c = cleanTitle(item.title);
-    if (c === targetClean || c === targetOriginalClean) return item;
-  }
-  for (const item of results) {
-    const c = cleanTitle(item.title);
-    if (c.includes(targetClean) || targetClean.includes(c)) return item;
-  }
-  return results[0] || null;
+  const ranked = rankCandidates(results, media, true);
+  return ranked.length > 0 ? ranked[0] : null;
 }
 
 async function resolveOkRu(url) {
@@ -88,12 +79,11 @@ async function getLACartoonsStreams(media, season = null, episode = null, config
   if (!season || !episode) return [];
   const maxStreams = config.maxWebStreamsPerProvider || 2;
 
-  let results = await searchLACartoons(media.title);
-  if (results.length === 0 && media.originalTitle && media.originalTitle !== media.title) {
-    results = await searchLACartoons(media.originalTitle);
-  }
-  if (results.length === 0 && media.cleanTitle) {
-    results = await searchLACartoons(media.cleanTitle);
+  const queries = extractSearchQueries(media);
+  let results = [];
+  for (const q of queries) {
+    results = await searchLACartoons(q);
+    if (results.length > 0) break;
   }
 
   const match = findBestMatch(results, media);
@@ -148,22 +138,17 @@ async function getLACartoonsStreams(media, season = null, episode = null, config
       if (resolved && resolved.url) {
         const alive = await isStreamAlive(resolved.url, resolved.headers || {}, 1500);
         if (alive) {
-          const line1 = '🎬 720P · Directo';
-          const line2 = '🇲🇽 ES (Latino Clásico)';
-          const line3 = `⚡ LACartoons · T${season} · E${episode}`;
-
-          streams.push({
-            name: 'TACIT STR',
-            title: `${line1}\n${line2}\n${line3}`,
+          const s = buildStreamObject({
+            provider: 'lacartoons',
+            serverName: 'Directo',
             url: resolved.url,
-            behaviorHints: {
-              notWebReady: false
-            },
-            qualityKey: '720p',
-            isDirect: true,
-            seeders: 999,
-            provider: 'lacartoons'
+            quality: '720p',
+            language: 'latino',
+            season,
+            episode,
+            headers: resolved.headers
           });
+          streams.push(s);
 
           if (streams.length >= maxStreams) break;
         }

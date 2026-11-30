@@ -1,6 +1,8 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
 const { cleanTitle } = require('../tmdb');
+const { rankCandidates, matchEpisode, extractSearchQueries } = require('../matcher');
+const { buildStreamObject } = require('../formatter');
 const { resolveVoe } = require('../extractors/voe');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveStreamwish, resolveVidhide } = require('../extractors/vidhide');
@@ -85,19 +87,8 @@ async function searchSeries(base, query) {
 }
 
 function findBestMatch(results, media) {
-  if (!results || results.length === 0) return null;
-  const targetClean = media.cleanTitle || cleanTitle(media.title || '');
-  const targetOriginalClean = media.cleanOriginalTitle || cleanTitle(media.originalTitle || '');
-
-  for (const item of results) {
-    const c = cleanTitle(item.title);
-    if (c === targetClean || c === targetOriginalClean) return item;
-  }
-  for (const item of results) {
-    const c = cleanTitle(item.title);
-    if (c.includes(targetClean) || targetClean.includes(c)) return item;
-  }
-  return results[0] || null;
+  const ranked = rankCandidates(results, media, true);
+  return ranked.length > 0 ? ranked[0] : null;
 }
 
 async function findEpisodeUrl(base, seriesUrl, season, episode) {
@@ -144,8 +135,9 @@ async function findEpisodeUrl(base, seriesUrl, season, episode) {
   const targetEpStr = `${season}x${episode}`;
 
   $s('a[href*="/episodio/"]').each((_, el) => {
-    const href = $s(el).attr('href');
-    if (href && (href.includes(`-${targetEpStr}/`) || href.includes(`-${targetEpStr}`) || href.includes(`_${targetEpStr}`))) {
+    const href = $s(el).attr('href') || '';
+    const text = $s(el).text();
+    if (matchEpisode(text, href, season, episode) || href.includes(`-${targetEpStr}/`) || href.includes(`-${targetEpStr}`) || href.includes(`_${targetEpStr}`)) {
       episodeUrl = href.startsWith('http') ? href : `${base}${href}`;
       return false;
     }
@@ -153,11 +145,11 @@ async function findEpisodeUrl(base, seriesUrl, season, episode) {
 
   if (!episodeUrl) {
     $s('tr').each((_, el) => {
-      const numText = $s(el).find('.Num, .num').text().trim();
+      const rowText = $s(el).text();
       const a = $s(el).find('a[href*="/episodio/"]');
-      if (parseInt(numText, 10) === parseInt(episode, 10) && a.attr('href')) {
-        const h = a.attr('href');
-        episodeUrl = h.startsWith('http') ? h : `${base}${h}`;
+      const href = a.attr('href') || '';
+      if (matchEpisode(rowText, href, season, episode)) {
+        episodeUrl = href.startsWith('http') ? href : `${base}${href}`;
         return false;
       }
     });
@@ -195,8 +187,8 @@ function extractButtons(html) {
 
     if (!targetUrl || !targetUrl.startsWith('http')) return;
 
-    // Descartar servidores bloqueados por IP de datacenter o con protección hotlink que rompe Stremio (Nupload)
-    if (isIpLockedServer(targetUrl) || targetUrl.includes('nupload.my')) return;
+    // Descartar servidores bloqueados por IP de datacenter
+    if (isIpLockedServer(targetUrl)) return;
 
     const label = $(el).text().trim().replace(/\s+/g, ' ');
     const detectedAudio = audioDe(label) || 'Latino';
@@ -223,12 +215,14 @@ function getServerTier(url) {
 async function getSeriesFlixStreams(media, season = null, episode = null, config = {}) {
   if (!season || !episode) return [];
   const maxStreams = config.maxWebStreamsPerProvider || 2;
+  const queries = extractSearchQueries(media);
 
   for (const base of BASES) {
     try {
-      let results = await searchSeries(base, media.title);
-      if (results.length === 0 && media.originalTitle && media.originalTitle !== media.title) {
-        results = await searchSeries(base, media.originalTitle);
+      let results = [];
+      for (const q of queries) {
+        results = await searchSeries(base, q);
+        if (results.length > 0) break;
       }
 
       const match = findBestMatch(results, media);
@@ -240,7 +234,7 @@ async function getSeriesFlixStreams(media, season = null, episode = null, config
       const buttons = extractButtons(epData.html);
       if (buttons.length === 0) continue;
 
-      // Ordenar botones por prioridad: Latino primero y servidores de alto ancho de banda (VOE > StreamWish > Vimeos)
+      // Ordenar botones por prioridad: Latino primero y servidores de alto ancho de banda
       buttons.sort((a, b) => {
         const aLat = a.audio === 'Latino' ? -1 : 1;
         const bLat = b.audio === 'Latino' ? -1 : 1;
@@ -274,40 +268,17 @@ async function getSeriesFlixStreams(media, season = null, episode = null, config
           if (resolved && resolved.url) {
             const alive = await isStreamAlive(resolved.url, resolved.headers || {}, 1800);
             if (alive) {
-              const audioBadge = btn.audio === 'Latino'
-                ? '🇲🇽 Español Latino'
-                : btn.audio === 'Castellano'
-                ? '🇪🇸 Castellano'
-                : '🇺🇸 Subtitulado';
-
-              const quality = resolved.quality || '1080p';
-              const qualityKey = quality.toLowerCase().includes('4k') ? '4k' : quality.toLowerCase().includes('720') ? '720p' : '1080p';
-              const codec = qualityKey === '4k' ? 'HEVC · HDR' : 'H.264 · SDR';
-              const line1 = `🎬 ${qualityKey.toUpperCase()} · ${codec} · ${server}`;
-              const line2 = audioBadge;
-              const line3 = `⚡ SeriesFlix · T${season}E${episode}`;
-
-              const reqHeaders = (resolved.headers && Object.keys(resolved.headers).length > 0) ? resolved.headers : null;
-
-              return {
-                name: 'TACIT STR · WEB',
-                title: `${line1}\n${line2}\n${line3}`,
-                url: resolved.url,
-                server,
-                serverTier: 1,
-                headers: reqHeaders || undefined,
-                behaviorHints: reqHeaders ? {
-                  proxyHeaders: {
-                    request: reqHeaders
-                  },
-                  notWebReady: true
-                } : undefined,
-                qualityKey,
-                isDirect: true,
-                seeders: 999,
+              return buildStreamObject({
                 provider: 'seriesflix',
-                audio: btn.audio
-              };
+                serverName: server,
+                url: resolved.url,
+                quality: resolved.quality || '1080p',
+                language: btn.audio || 'latino',
+                season,
+                episode,
+                headers: resolved.headers,
+                subtitles: resolved.subtitles
+              });
             }
           }
         } catch (_) {}

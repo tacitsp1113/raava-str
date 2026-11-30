@@ -1,6 +1,8 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
 const { cleanTitle } = require('../tmdb');
+const { rankCandidates, extractSearchQueries } = require('../matcher');
+const { buildStreamObject } = require('../formatter');
 const { resolveVoe } = require('../extractors/voe');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveStreamwish } = require('../extractors/vidhide');
@@ -57,34 +59,24 @@ async function searchTioanime(query) {
   }
 }
 
-function findBestMatch(results, media) {
-  if (!results || results.length === 0) return null;
-  const targetClean = media.cleanTitle || cleanTitle(media.title || '');
-  const targetOriginalClean = media.cleanOriginalTitle || cleanTitle(media.originalTitle || '');
-
-  for (const item of results) {
-    const clean = cleanTitle(item.title);
-    if (clean === targetClean || clean === targetOriginalClean) return item;
-  }
-  for (const item of results) {
-    const clean = cleanTitle(item.title);
-    if (clean && (clean.includes(targetClean) || targetClean.includes(clean))) return item;
-  }
-  return results[0];
+function findBestMatch(results, media, isSeries = true) {
+  const ranked = rankCandidates(results, media, isSeries);
+  return ranked.length > 0 ? ranked[0] : null;
 }
 
 async function getTioanimeStreams(media, season = null, episode = null, config = {}) {
   const maxStreams = config.maxWebStreamsPerProvider || 2;
-
-  // TioAnime is anime series or anime movies
+  const isSeries = Boolean(season && episode);
   const epNum = episode ? parseInt(episode, 10) : 1;
 
-  let results = await searchTioanime(media.title);
-  if (results.length === 0 && media.originalTitle && media.originalTitle !== media.title) {
-    results = await searchTioanime(media.originalTitle);
+  const queries = extractSearchQueries(media);
+  let results = [];
+  for (const q of queries) {
+    results = await searchTioanime(q);
+    if (results.length > 0) break;
   }
 
-  const matched = findBestMatch(results, media);
+  const matched = findBestMatch(results, media, isSeries);
   if (!matched || !matched.href) return [];
 
   // In Tioanime anime urls look like: https://tioanime.com/anime/shingeki-no-kyojin
@@ -149,26 +141,17 @@ async function getTioanimeStreams(media, season = null, episode = null, config =
       const alive = await isStreamAlive(resolved.url, resolved.headers || {}, 1500);
       if (!alive) return null;
 
-      const q = resolved.quality || '720p';
-      const qKey = q.toLowerCase().includes('1080') ? '1080p' : '720p';
-      const line1 = `🎬 ${qKey.toUpperCase()} · ${serverName}`;
-      const line2 = `🇯🇵 JA · 🇲🇽 ES Sub`;
-      const line3 = `⚡ TioAnime · E${episode || 1}`;
-
-      return {
+      return buildStreamObject({
         provider: 'tioanime',
-        server: serverName,
-        serverTier: 1,
-        isDirect: true,
-        qualityKey: qKey,
-        seeders: 999,
-        name: 'TACIT STR',
-        title: `${line1}\n${line2}\n${line3}`,
+        serverName,
         url: resolved.url,
-        behaviorHints: {
-          notWebReady: false
-        }
-      };
+        quality: resolved.quality || '720p',
+        language: 'subtitulado',
+        season: season || 1,
+        episode: episode || 1,
+        headers: resolved.headers,
+        subtitles: resolved.subtitles
+      });
     });
 
     const streams = (await Promise.all(promises)).filter(Boolean);

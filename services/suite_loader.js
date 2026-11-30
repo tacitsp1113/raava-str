@@ -1,6 +1,7 @@
 const path = require('path');
 const fs = require('fs');
 const { addLog } = require('./logger');
+const { buildStreamObject } = require('./formatter');
 
 // Cache providers and manifest
 let manifestData = null;
@@ -149,31 +150,20 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
           // Descartar VOE en Danimados porque el IP-lock causa error de reproducción inmediato
           if (scraper.id === 'danimados' && isVoe) continue;
 
-          const srvLabel = isVoe ? 'VOE ⚠️ (Puede fallar)' : srv;
-          const lang = s.language || '🇲🇽 Latino';
-          const cleanLang = lang.includes('Latino') ? '🇲🇽 Español Latino' : (lang.includes('Castellano') ? '🇪🇸 Castellano' : '🌐 Multi Audio');
-          const codec = qKey === '4k' ? 'HEVC · HDR' : 'H.264 · SDR';
-          const directSizeLine = s.size ? `\n📦 ${s.size}` : '';
           const reqHeaders = (s.headers && Object.keys(s.headers).length > 0) ? s.headers : null;
 
-          mapped.push({
-            provider: scraper.id,
-            server: isVoe ? 'VOE' : srv,
-            serverTier: isVoe ? 2 : 1,
-            isDirect: true,
-            qualityKey: qKey,
-            seeders: 999,
-            name: 'TACIT STR · WEB',
-            title: `🎬 ${qKey.toUpperCase()} · ${codec} · ${srvLabel}\n${cleanLang}\n⚡ ${scraper.name}${directSizeLine}`,
+          const streamObj = buildStreamObject({
+            provider: scraper.name || scraper.id,
+            serverName: srv,
             url: s.url,
-            headers: reqHeaders || undefined,
-            behaviorHints: reqHeaders ? {
-              proxyHeaders: {
-                request: reqHeaders
-              },
-              notWebReady: true
-            } : undefined
+            quality: s.quality || '1080p',
+            language: s.language || 'latino',
+            headers: reqHeaders,
+            serverTier: isVoe ? 2 : 1,
+            size: s.size
           });
+
+          mapped.push(streamObj);
         }
         const elapsed = Date.now() - t0;
         if (mapped.length > 0) {

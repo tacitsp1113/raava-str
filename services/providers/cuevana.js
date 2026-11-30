@@ -1,5 +1,7 @@
 const axios = require('axios');
 const { cleanTitle } = require('../tmdb');
+const { rankCandidates, extractSearchQueries } = require('../matcher');
+const { buildStreamObject } = require('../formatter');
 const { resolveVoe } = require('../extractors/voe');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveVidhide, resolveStreamwish } = require('../extractors/vidhide');
@@ -34,43 +36,14 @@ async function searchCuevana(query, baseUrl = DOMAINS[0]) {
   }
 }
 
-function findBestMatch(items, media) {
-  if (!items || items.length === 0) return null;
-
-  const targetClean = media.cleanTitle || cleanTitle(media.title || '');
-  const targetOriginalClean = media.cleanOriginalTitle || cleanTitle(media.originalTitle || '');
-  const targetYear = media.year;
-
-  // 1. Exact clean title match
-  for (const item of items) {
-    const clean = cleanTitle(item.title);
-    if (clean === targetClean || clean === targetOriginalClean) {
-      return item;
-    }
-  }
-
-  // 2. Year match + inclusion
-  if (targetYear) {
-    for (const item of items) {
-      const clean = cleanTitle(item.title);
-      const itemYear = item.info?.year ? parseInt(item.info.year, 10) : null;
-      if (itemYear && Math.abs(itemYear - targetYear) <= 1) {
-        if (clean.includes(targetClean) || targetClean.includes(clean)) {
-          return item;
-        }
-      }
-    }
-  }
-
-  // 3. Fallback title contains
-  for (const item of items) {
-    const clean = cleanTitle(item.title);
-    if (clean && (clean.includes(targetClean) || targetClean.includes(clean))) {
-      return item;
-    }
-  }
-
-  return items[0];
+function findBestMatch(items, media, isSeries = false) {
+  const normalized = items.map(it => ({
+    ...it,
+    year: it.info?.year ? parseInt(it.info.year, 10) : null,
+    href: it.link
+  }));
+  const ranked = rankCandidates(normalized, media, isSeries);
+  return ranked.length > 0 ? ranked[0] : null;
 }
 
 async function resolveEmbedUrl(embedUrl, lang, baseUrl, media = null, season = null, episode = null) {
@@ -118,39 +91,17 @@ async function resolveEmbedUrl(embedUrl, lang, baseUrl, media = null, season = n
   const alive = await isStreamAlive(resolved.url, resolved.headers || {}, 1500);
   if (!alive) return null;
 
-  const quality = resolved.quality || '1080p';
-  const qualityKey = quality.toLowerCase().includes('4k') ? '4k' : quality.toLowerCase().includes('720') ? '720p' : '1080p';
-  const serverTier = (server === 'Vimeos' || server === 'VOE') ? 1 : 2;
-
-  const isSeries = Boolean(season && episode);
-  const qBadge = quality.toUpperCase();
-  const codec = qualityKey === '4k' ? 'HEVC · HDR' : 'H.264 · SDR';
-  const line1 = `🎬 ${qBadge} · ${codec} · ${server}`;
-  const line2 = `🇲🇽 Español Latino`;
-  const line3 = isSeries
-    ? `⚡ Cuevana · T${season}E${episode}`
-    : `⚡ Cuevana`;
-
-  const reqHeaders = (resolved.headers && Object.keys(resolved.headers).length > 0) ? resolved.headers : null;
-
-  return {
+  return buildStreamObject({
     provider: 'cuevana',
-    server,
-    serverTier,
-    isDirect: true,
-    qualityKey,
-    seeders: 999,
-    name: 'TACIT STR · WEB',
-    title: `${line1}\n${line2}\n${line3}`,
+    serverName: server,
     url: resolved.url,
-    headers: reqHeaders || undefined,
-    behaviorHints: reqHeaders ? {
-      proxyHeaders: {
-        request: reqHeaders
-      },
-      notWebReady: true
-    } : undefined
-  };
+    quality: resolved.quality || '1080p',
+    language: lang || 'latino',
+    season,
+    episode,
+    headers: resolved.headers,
+    subtitles: resolved.subtitles
+  });
 }
 
 async function getCuevanaStreams(media, season = null, episode = null, config = {}) {
@@ -158,15 +109,14 @@ async function getCuevanaStreams(media, season = null, episode = null, config = 
   const isSeries = Boolean(season && episode);
   const baseUrl = DOMAINS[0];
 
-  let items = await searchCuevana(media.title, baseUrl);
-  if (items.length === 0 && media.originalTitle && media.originalTitle !== media.title) {
-    items = await searchCuevana(media.originalTitle, baseUrl);
-  }
-  if (items.length === 0 && media.cleanTitle) {
-    items = await searchCuevana(media.cleanTitle, baseUrl);
+  const queries = extractSearchQueries(media);
+  let items = [];
+  for (const q of queries) {
+    items = await searchCuevana(q, baseUrl);
+    if (items.length > 0) break;
   }
 
-  const matched = findBestMatch(items, media);
+  const matched = findBestMatch(items, media, isSeries);
   if (!matched || !matched.link) return [];
 
   const idMatch = matched.link.match(/(?:peliculas|series)-online\/(\d+)/i) || matched.link.match(/\/(\d+)/);
