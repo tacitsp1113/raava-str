@@ -1,13 +1,15 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
-const { resolveDropload } = require('../extractors/dropload');
-const { isStreamAlive } = require('../extractors/validator');
+const { cleanTitle } = require('../tmdb');
+const { rankCandidates, extractSearchQueries } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
+const { resolveUfoload } = require('../extractors/ufoload');
+const { isStreamAlive } = require('../extractors/validator');
 
-const EMBED_HOST = 'https://playlatinsrc.co';
+const BASE_URL = 'https://repelishd.legal';
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
-// Memoria caché para evitar saturar el endpoint (TTL: 2 horas)
+// Memoria caché para evitar saturar el buscador (TTL: 2 horas)
 const cache = new Map();
 const CACHE_TTL_MS = 2 * 60 * 60 * 1000;
 
@@ -30,132 +32,309 @@ function setCached(key, data) {
 }
 
 /**
- * Obtiene las fuentes de video desde PlayLatinSRC por IMDb ID o TMDB ID
- * @param {string} type - 'movie' o 'series'
- * @param {string} imdbId - ej. 'tt18259538'
- * @param {number|null} season - número de temporada (o null)
- * @param {number|null} episode - número de episodio (o null)
+ * Busca títulos en RepelisHD.legal vía el buscador interno de DLE
  */
-async function getPlayLatinSources(type, imdbId, season = null, episode = null) {
-  if (!imdbId) return [];
-
-  const isSeries = type === 'series' && season !== null && episode !== null;
-  const cacheKey = `${imdbId}_${isSeries ? `s${season}e${episode}` : 'movie'}`;
+async function searchRepelisHD(query) {
+  if (!query || typeof query !== 'string') return [];
+  const cacheKey = `search_${query.toLowerCase().trim()}`;
   const cached = getCached(cacheKey);
   if (cached) return cached;
 
   try {
-    // 1. Obtener página del embed para extraer el token firmado
-    const embedPageUrl = isSeries
-      ? `${EMBED_HOST}/tv/${imdbId}/${season}/${episode}?lang=latino`
-      : `${EMBED_HOST}/movie/${imdbId}?lang=latino`;
-
-    const pageRes = await axios.get(embedPageUrl, {
+    const url = `${BASE_URL}/index.php?do=search&subaction=search&story=${encodeURIComponent(query)}`;
+    const res = await axios.get(url, {
       headers: {
         'User-Agent': USER_AGENT,
-        'Referer': 'https://repelishd.hair/'
+        'Referer': `${BASE_URL}/`
       },
       timeout: 6000
     });
 
-    const html = pageRes.data;
-    if (typeof html !== 'string') return [];
+    const $ = cheerio.load(res.data);
+    const results = [];
+    const seen = new Set();
 
-    // Extraer token del script inline
-    // token: "bW92aWV8dHQzMjU1ODcwNXwwfDB8MTc5NjAxOTQ0MA.0cfb..."
-    const tokenMatch = html.match(/token\s*:\s*["']([^"']+)["']/i);
-    if (!tokenMatch || !tokenMatch[1]) {
-      return [];
-    }
+    $('a').each((_, el) => {
+      const $el = $(el);
+      const href = $el.attr('href') || '';
+      if (!href.includes('-repelishd') || seen.has(href)) return;
+      seen.add(href);
 
-    const token = tokenMatch[1];
+      const fullUrl = href.startsWith('http') ? href : `${BASE_URL}${href}`;
+      let rawTitle = $el.attr('title') || $el.find('h2, h3, .title').text() || $el.text();
+      rawTitle = rawTitle.replace(/\s+/g, ' ').trim();
 
-    // 2. Llamar al endpoint /api/embed-links
-    const payload = isSeries
-      ? { type: 'tv', id: imdbId, season: Number(season), episode: Number(episode), token }
-      : { type: 'movie', id: imdbId, token };
+      // Extraer año del slug (ej. -2008-repelishd) o del texto
+      const yearMatch = href.match(/-(\d{4})-repelishd/i) || rawTitle.match(/\b(19\d\d|20\d\d)\b/);
+      const year = yearMatch ? parseInt(yearMatch[1], 10) : null;
 
-    const apiRes = await axios.post(`${EMBED_HOST}/api/embed-links`, payload, {
-      headers: {
-        'User-Agent': USER_AGENT,
-        'Referer': embedPageUrl,
-        'Origin': EMBED_HOST,
-        'Content-Type': 'application/json'
-      },
-      timeout: 6000
+      // Limpiar título de sufijos comunes
+      let cleanT = rawTitle
+        .replace(/\s*\(?(?:19\d\d|20\d\d)\)?.*$/i, '')
+        .replace(/-?\s*repelishd.*$/i, '')
+        .replace(/\b(?:1-temporada|temporada|episodio).*$/i, '')
+        .trim();
+
+      if (!cleanT) {
+        const slugMatch = href.match(/\/\d+-([a-z0-9\-]+)-repelishd/i);
+        if (slugMatch) {
+          cleanT = slugMatch[1].replace(/-/g, ' ').replace(/\b\d{4}\b/, '').trim();
+        }
+      }
+
+      results.push({
+        title: cleanT,
+        rawTitle,
+        href: fullUrl,
+        year,
+        isSeries: href.includes('-temporada-')
+      });
     });
 
-    if (apiRes.data && apiRes.data.ok && Array.isArray(apiRes.data.sources)) {
-      setCached(cacheKey, apiRes.data.sources);
-      return apiRes.data.sources;
-    }
-
-    return [];
+    setCached(cacheKey, results);
+    return results;
   } catch (err) {
     return [];
   }
 }
 
 /**
- * Proveedor RepelisHD (PlayLatinSRC)
+ * Extrae streams de una película en RepelisHD.legal
  */
-async function getStreams(type, id, extra = {}) {
-  const streams = [];
-  const isSeries = type === 'series';
+async function extractMovieStreams(pageUrl) {
+  try {
+    const res = await axios.get(pageUrl, {
+      headers: {
+        'User-Agent': USER_AGENT,
+        'Referer': `${BASE_URL}/`
+      },
+      timeout: 6000
+    });
 
-  let imdbId = null;
-  let season = null;
-  let episode = null;
+    const html = res.data;
+    if (typeof html !== 'string') return [];
 
-  // Extraer imdbId y temporada/episodio
-  if (typeof id === 'string' && id.startsWith('tt')) {
-    const parts = id.split(':');
-    imdbId = parts[0];
-    if (isSeries && parts.length >= 3) {
-      season = parseInt(parts[1], 10);
-      episode = parseInt(parts[2], 10);
+    const streams = [];
+    const $ = cheerio.load(html);
+
+    // Buscar todos los botones de reproductor (Ufoload / Andromedans)
+    const candidates = [];
+    $('[data-url]').each((_, el) => {
+      const $el = $(el);
+      const dataUrl = $el.attr('data-url') || '';
+      if (!dataUrl) return;
+
+      const containerText = $el.closest('li, div').text().toLowerCase();
+      let language = 'latino';
+      if (containerText.includes('castellano') || containerText.includes('españa') || containerText.includes('espanol')) {
+        language = 'castellano';
+      } else if (containerText.includes('subtitul') || containerText.includes('vose') || containerText.includes('ingles')) {
+        language = 'subtitulado';
+      }
+
+      candidates.push({ url: dataUrl, language });
+    });
+
+    // Si no encontró por data-url, buscar iframes directos
+    $('iframe[src*="andromedans"]').each((_, el) => {
+      const src = $(el).attr('src');
+      if (src) candidates.push({ url: src, language: 'latino' });
+    });
+
+    for (const cand of candidates) {
+      if (!cand.url.includes('andromedans')) continue;
+
+      const resolved = await resolveUfoload(cand.url, pageUrl);
+      if (resolved && resolved.url) {
+        const isAlive = await isStreamAlive(resolved.url, resolved.headers);
+        if (isAlive) {
+          const s = buildStreamObject({
+            provider: 'repelishd',
+            serverName: 'Ufoload',
+            url: resolved.url,
+            quality: resolved.quality || '1080p',
+            language: cand.language,
+            headers: resolved.headers
+          });
+          streams.push(s);
+        }
+      }
     }
-  } else if (extra.imdbId) {
-    imdbId = extra.imdbId;
-    season = extra.season || null;
-    episode = extra.episode || null;
+
+    return streams;
+  } catch (err) {
+    return [];
   }
+}
 
-  if (!imdbId) return [];
+/**
+ * Extrae streams de un episodio de serie en RepelisHD.legal
+ */
+async function extractSeriesStreams(baseSeriesUrl, targetSeason, targetEpisode) {
+  try {
+    const sNum = parseInt(targetSeason, 10);
+    const epNum = parseInt(targetEpisode, 10);
 
-  const rawSources = await getPlayLatinSources(type, imdbId, season, episode);
-  if (!rawSources || rawSources.length === 0) return [];
+    // 1. Obtener la página base para buscar el enlace del episodio o construir el slug
+    const baseRes = await axios.get(baseSeriesUrl, {
+      headers: {
+        'User-Agent': USER_AGENT,
+        'Referer': `${BASE_URL}/`
+      },
+      timeout: 6000
+    });
 
-  // Filtrar servidores compatibles (Dropload es el más estable y rápido)
-  for (const src of rawSources) {
-    if (!src.url) continue;
+    const $ = cheerio.load(baseRes.data);
+    let targetEpUrl = null;
 
-    const serverName = (src.name || '').toLowerCase();
-    const versionLang = (src.version || 'latino').toLowerCase();
-    const langLabel = versionLang.includes('lat') ? 'Latino' : versionLang.includes('cast') ? 'Castellano' : 'Subtitulado';
+    $('a[href*="-temporada-"]').each((_, el) => {
+      const href = $(el).attr('href') || '';
+      const epMatch = href.match(/-(?:(\d+)-)?temporada-(\d+)-episodio/i);
+      if (epMatch) {
+        const parsedEp = parseInt(epMatch[2], 10);
+        const parsedSeason = epMatch[1] ? parseInt(epMatch[1], 10) : 1;
+        if (parsedSeason === sNum && parsedEp === epNum) {
+          targetEpUrl = href.startsWith('http') ? href : `${BASE_URL}${href}`;
+        }
+      }
+    });
 
-    // Resolver Dropload
-    if (serverName.includes('dropload') || src.url.includes('dr0pstream') || src.url.includes('dropload')) {
+    // Si no está en los <a> del menú, construir slug canónico de DLE
+    if (!targetEpUrl) {
+      const slugBase = baseSeriesUrl.replace(/-(\d+-)?temporada-\d+-episodio.*$/i, '');
+      targetEpUrl = `${slugBase}-${sNum}-temporada-${epNum}-episodio`;
+    }
+
+    // 2. Cargar página del episodio específico
+    const epRes = await axios.get(targetEpUrl, {
+      headers: {
+        'User-Agent': USER_AGENT,
+        'Referer': `${BASE_URL}/`
+      },
+      timeout: 6000
+    });
+
+    const epHtml = epRes.data;
+    if (typeof epHtml !== 'string') return [];
+
+    const streams = [];
+
+    // 3. Extraer var playlist_lang = {...};
+    const plMatch = epHtml.match(/var\s+playlist_lang\s*=\s*({[\s\S]*?});/);
+    if (plMatch) {
       try {
-        const resolved = await resolveDropload(src.url);
-        if (resolved && resolved.url) {
-          const isAlive = await isStreamAlive(resolved.url, resolved.headers);
-          if (isAlive) {
-            const s = buildStreamObject({
-              provider: 'repelishd',
-              serverName: 'Dropload',
-              url: resolved.url,
-              quality: '1080p',
-              language: langLabel,
-              season,
-              episode,
-              headers: resolved.headers
-            });
-            streams.push(s);
+        const pl = JSON.parse(plMatch[1]);
+        const links = pl.links || {};
+
+        for (const [langKey, embedId] of Object.entries(links)) {
+          if (!embedId) continue;
+
+          let language = 'latino';
+          if (langKey.includes('espanol') || langKey.includes('cast')) {
+            language = 'castellano';
+          } else if (langKey.includes('sub')) {
+            language = 'subtitulado';
+          }
+
+          const resolved = await resolveUfoload(embedId, targetEpUrl);
+          if (resolved && resolved.url) {
+            const isAlive = await isStreamAlive(resolved.url, resolved.headers);
+            if (isAlive) {
+              const s = buildStreamObject({
+                provider: 'repelishd',
+                serverName: 'Ufoload',
+                url: resolved.url,
+                quality: resolved.quality || '1080p',
+                language,
+                season: sNum,
+                episode: epNum,
+                headers: resolved.headers
+              });
+              streams.push(s);
+            }
           }
         }
       } catch (_) {}
     }
+
+    return streams;
+  } catch (err) {
+    return [];
+  }
+}
+
+/**
+ * Proveedor principal RepelisHD (RepelisHD.legal + Extractor UFOLOAD)
+ * Soporta ambas firmas:
+ *  - (media, season, episode, config)
+ *  - (type, id, extra)
+ */
+async function getStreams(arg1, arg2, arg3 = null, arg4 = {}) {
+  let media = null;
+  let season = null;
+  let episode = null;
+
+  if (typeof arg1 === 'object' && arg1 !== null && (arg1.title || arg1.cleanTitle)) {
+    media = arg1;
+    season = arg2 || null;
+    episode = arg3 || null;
+  } else {
+    // Modo clásico: (type, id, extra)
+    const type = arg1;
+    const id = arg2;
+    const extra = typeof arg3 === 'object' && arg3 !== null ? arg3 : {};
+    season = extra.season || null;
+    episode = extra.episode || null;
+
+    if (extra.media) {
+      media = extra.media;
+    } else {
+      let imdbId = null;
+      if (typeof id === 'string' && id.startsWith('tt')) {
+        imdbId = id.split(':')[0];
+      } else if (extra.imdbId) {
+        imdbId = extra.imdbId;
+      }
+      media = {
+        title: extra.title || id,
+        imdbId,
+        year: extra.year || null
+      };
+    }
+  }
+
+  if (!media || !media.title) return [];
+
+  const isSeries = Boolean(season && episode);
+  const cacheKey = `${media.imdbId || media.title}_${isSeries ? `s${season}e${episode}` : 'movie'}`;
+  const cached = getCached(cacheKey);
+  if (cached) return cached;
+
+  const queries = extractSearchQueries(media);
+  let searchResults = [];
+
+  for (const q of queries) {
+    searchResults = await searchRepelisHD(q);
+    if (searchResults.length > 0) break;
+  }
+
+  if (searchResults.length === 0) return [];
+
+  const ranked = rankCandidates(searchResults, media, isSeries);
+  if (ranked.length === 0) return [];
+
+  const matched = ranked[0];
+  if (!matched || !matched.href) return [];
+
+  let streams = [];
+  if (isSeries) {
+    streams = await extractSeriesStreams(matched.href, season, episode);
+  } else {
+    streams = await extractMovieStreams(matched.href);
+  }
+
+  if (streams.length > 0) {
+    setCached(cacheKey, streams);
   }
 
   return streams;

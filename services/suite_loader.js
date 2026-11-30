@@ -187,7 +187,7 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
 }
 
 const TORRENT_SCRAPERS = new Set(['4khdhub', 'uhdmovies', 'hdhub4u', 'showbox', 'videasy', 'vidfast', 'vidlink']);
-const BUILTIN_PROVIDERS = new Set(['cinecalidad', 'cuevana', 'seriesflix', 'hackstore', 'pelisplus', 'tioanime', 'lamovie', 'lacartoons']);
+const BUILTIN_PROVIDERS = new Set(['cinecalidad', 'cuevana', 'seriesflix', 'hackstore', 'pelisplus', 'tioanime', 'lamovie', 'lacartoons', 'repelishd']);
 const TOP_PROVIDERS_SET = new Set(['pelispanda', 'pelishax', 'allcalidad', 'mundodonghua', 'doramasflix']);
 
 /**

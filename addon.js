@@ -17,15 +17,15 @@ const DEFAULT_RENDER_TOP = [
   'pelispanda',
   'cinecalidad',
   'cuevana',
-  'pelishax',
+  'repelishd',
+  'hackstore',
+  'pelisplus',
   'allcalidad',
   'moviebox',
   'allpeliculasse',
   'pelispedia',
   'seriesmetro',
-  'hackstore',
-  'lamovie',
-  'pelisplus'
+  'lamovie'
 ];
 
 const DEFAULT_VERCEL_TOP = [
@@ -440,17 +440,17 @@ function buildWebTasks(media, season, episode, isSeries, isAnime, config) {
     );
   }
 
-  // 8. RepelisHD (PlayLatinSRC - Dropload Directo)
+  // 8. RepelisHD (RepelisHD.legal - Ufoload Directo)
   if (shouldRun('repelishd')) {
     providerTasks.push(
       taskWithTimeout(
         (async () => {
           const t0 = Date.now();
-          addLog('info', 'RepelisHD', `Buscando "${media.title}"...`);
-          const s = await getRepelisHDStreams(isSeries ? 'series' : 'movie', media.imdbId || id, { imdbId: media.imdbId, season, episode });
+          addLog('info', 'RepelisHD', `Buscando "${media.title}" ${isSeries ? `(T${season}E${episode})` : ''}...`);
+          const s = await getRepelisHDStreams(media, season, episode, config);
           const elapsed = Date.now() - t0;
           if (s.length > 0) {
-            addLog('success', 'RepelisHD', `Encontrados ${s.length} streams en ${elapsed}ms`, s.map(x => ({ server: 'Dropload', quality: '720p/1080p' })));
+            addLog('success', 'RepelisHD', `Encontrados ${s.length} streams en ${elapsed}ms`, s.map(x => ({ server: x.server || 'Ufoload', quality: x.qualityKey || '1080p' })));
           } else {
             addLog('warn', 'RepelisHD', `Sin resultados en ${elapsed}ms`);
           }
