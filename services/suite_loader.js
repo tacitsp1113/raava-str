@@ -138,9 +138,14 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
           if (urlLower.includes('careercoachingtips') || urlLower.includes('zilla-networks') || urlLower.includes('vibuxer') || urlLower.includes('minochinos')) continue;
 
           // ========================================================
-          // PAUSA TEMPORAL DE SERVIDORES (Comentar/descomentar para reactivar)
+          // PAUSA TEMPORAL DE SERVIDORES (Sin servidor proxy dedicado)
+          // - streamwish / vidhide: Desactivados por lentitud y bloqueos de dominio.
+          // - fastream / dropload (dropcdn): Tienen IP-Lock estricto (403 Forbidden cuando
+          //   Stremio reproduce desde una IP residencial diferente a Render).
+          // NOTA PARA EL FUTURO (Oracle Cloud Free Tier / VPS):
+          // Con proxy HLS re-streamer en Oracle Cloud (10 TB gratis), descomentar para reactivar.
           // ========================================================
-          const SERVIDORES_PAUSADOS = ['streamwish', 'vidhide'];
+          const SERVIDORES_PAUSADOS = ['streamwish', 'vidhide', 'fastream', 'dropload', 'dropcdn'];
           if (SERVIDORES_PAUSADOS.some(p => urlLower.includes(p))) continue;
 
           const qKey = normalizeQuality(s.quality);

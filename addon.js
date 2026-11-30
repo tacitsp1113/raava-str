@@ -502,10 +502,15 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
     }
 
     // ========================================================
-    // PAUSA TEMPORAL DE SERVIDORES (Comentar/descomentar para reactivar)
-    // Para reactivarlos en el futuro, simplemente comenta o vacía este arreglo:
+    // PAUSA TEMPORAL DE SERVIDORES (Sin servidor proxy dedicado)
+    // - streamwish / vidhide: Desactivados por lentitud extrema y caídas de dominio.
+    // - fastream / dropload (dropcdn): Tienen IP-Lock estricto (error HTTP 403 cuando
+    //   el cliente en teléfono/TV reproduce desde una IP diferente a Render).
+    // NOTA PARA EL FUTURO (Oracle Cloud Free Tier / VPS con 10 TB de ancho de banda):
+    // Cuando se configure un proxy HLS re-streamer en Oracle, basta con vaciar
+    // este arreglo o comentar los servidores para reactivarlos al 100%.
     // ========================================================
-    const SERVIDORES_PAUSADOS = ['streamwish', 'vidhide'];
+    const SERVIDORES_PAUSADOS = ['streamwish', 'vidhide', 'fastream', 'dropload', 'dropcdn'];
     const srvName = (s.server || '').toLowerCase();
     const titleLower = (s.title || '').toLowerCase();
     if (SERVIDORES_PAUSADOS.some(p => srvName.includes(p) || urlLower.includes(p) || titleLower.includes(p))) {
