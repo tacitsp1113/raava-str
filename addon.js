@@ -347,13 +347,13 @@ function buildWebTasks(media, season, episode, isSeries, isAnime, config) {
     );
   }
 
-  // 4. Hackstore (Películas - Torrents 4K/1080p + Directo Vimeos)
-  if (!isSeries && shouldRun('hackstore')) {
+  // 4. Hackstore (Películas y Series - Directo Vimeos)
+  if (shouldRun('hackstore')) {
     providerTasks.push(
       taskWithTimeout(
         (async () => {
           const t0 = Date.now();
-          addLog('info', 'Hackstore', `Buscando "${media.title}"...`);
+          addLog('info', 'Hackstore', `Buscando "${media.title}" ${isSeries ? `(T${season}E${episode})` : ''}...`);
           const s = await getHackstoreStreams(media, season, episode, config);
           const elapsed = Date.now() - t0;
           if (s.length > 0) {

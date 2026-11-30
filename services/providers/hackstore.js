@@ -1,5 +1,6 @@
 const axios = require('axios');
 const { cleanTitle } = require('../tmdb');
+const { rankCandidates } = require('../matcher');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveVoe } = require('../extractors/voe');
 const { isStreamAlive } = require('../extractors/validator');
@@ -93,44 +94,9 @@ async function getEpisodes(showId) {
   }
 }
 
-function findBestMatch(posts, media) {
-  if (!posts || posts.length === 0) return null;
-
-  const targetClean = media.cleanTitle || cleanTitle(media.title || '');
-  const targetOriginalClean = media.cleanOriginalTitle || cleanTitle(media.originalTitle || '');
-  const targetYear = media.year;
-
-  // 1. Coincidencia exacta limpia
-  for (const post of posts) {
-    const postClean = cleanTitle(post.title);
-    const postOrigClean = cleanTitle(post.original_title);
-    if (postClean === targetClean || postOrigClean === targetOriginalClean) {
-      return post;
-    }
-  }
-
-  // 2. Coincidencia de año + inclusión de título
-  if (targetYear) {
-    for (const post of posts) {
-      const postClean = cleanTitle(post.title);
-      const postYear = post.release_date ? parseInt(post.release_date.split('-')[0], 10) : null;
-      if (postYear && Math.abs(postYear - targetYear) <= 1) {
-        if (postClean.includes(targetClean) || targetClean.includes(postClean)) {
-          return post;
-        }
-      }
-    }
-  }
-
-  // 3. Fallback inclusión de título
-  for (const post of posts) {
-    const postClean = cleanTitle(post.title);
-    if (postClean && (postClean.includes(targetClean) || targetClean.includes(postClean))) {
-      return post;
-    }
-  }
-
-  return posts[0];
+function findBestMatch(posts, media, isSeries = false) {
+  const ranked = rankCandidates(posts, media, isSeries);
+  return ranked.length > 0 ? ranked[0] : null;
 }
 
 async function resolveDirectPlayer(player, media = null, season = null, episode = null) {
