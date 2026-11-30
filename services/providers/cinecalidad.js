@@ -71,7 +71,7 @@ async function searchCinecalidad(base, query) {
       }).first();
 
       const href = linkEl.attr('href');
-      const title = $el.find('div.in_title, h2, h3').first().text().trim() || linkEl.text().trim();
+      const title = $el.find('.in_title, .title, img[alt]').first().attr('alt') || $el.find('.in_title, .title').first().text().trim() || linkEl.text().trim();
       const yearText = $el.find('.metadata span, .year, span').text();
       const yearMatch = yearText.match(/\b(19\d\d|20\d\d)\b/);
       const year = yearMatch ? parseInt(yearMatch[1], 10) : null;
@@ -210,26 +210,35 @@ async function getCinecalidadStreams(media, season = null, episode = null, confi
       const matched = findBestMatch(searchResults, media);
       if (!matched || !matched.href) continue;
 
+      const candidates = [matched, ...searchResults.filter(r => r.href !== matched.href)];
+
+      let foundEpUrl = null;
       let targetUrl = matched.href;
 
       // Navegación para episodios de series
       if (isSeries) {
-        try {
-          const showRes = await axios.get(matched.href, { headers: { 'User-Agent': USER_AGENT }, timeout: 5000 });
-          const $ = cheerio.load(showRes.data);
-          let foundEpUrl = null;
+        for (const cand of candidates) {
+          if (!cand || !cand.href) continue;
+          try {
+            const showRes = await axios.get(cand.href, { headers: { 'User-Agent': USER_AGENT }, timeout: 5000 });
+            const $ = cheerio.load(showRes.data);
 
-          $('div.se-c div.se-a ul.episodios li, .episodios li').each((_, el) => {
-            const epText = $(el).text();
-            const epLink = $(el).find('a').attr('href');
-            const sMatch = epText.match(/(\d+)\s*[-xX]\s*(\d+)/) || epText.match(/T(\d+)\s*E(\d+)/i);
-            if (sMatch && parseInt(sMatch[1], 10) === parseInt(season, 10) && parseInt(sMatch[2], 10) === parseInt(episode, 10)) {
-              if (epLink) foundEpUrl = epLink;
+            $('div.se-c div.se-a ul.episodios li, .episodios li').each((_, el) => {
+              const epText = $(el).text();
+              const epLink = $(el).find('a').attr('href');
+              const sMatch = epText.match(/(\d+)\s*[-xX]\s*(\d+)/) || epText.match(/T(\d+)\s*E(\d+)/i) || (epLink && epLink.match(/(\d+)x(\d+)/i));
+              if (sMatch && parseInt(sMatch[1], 10) === parseInt(season, 10) && parseInt(sMatch[2], 10) === parseInt(episode, 10)) {
+                if (epLink) foundEpUrl = epLink;
+              }
+            });
+
+            if (foundEpUrl) {
+              targetUrl = foundEpUrl;
+              break;
             }
-          });
-
-          if (foundEpUrl) targetUrl = foundEpUrl;
-        } catch (_) {}
+          } catch (_) {}
+        }
+        if (!foundEpUrl) continue;
       }
 
       const pageRes = await axios.get(targetUrl, { headers: { 'User-Agent': USER_AGENT }, timeout: 5000 });
