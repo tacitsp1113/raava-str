@@ -109,6 +109,7 @@ function formatTacitTitle(item, provName) {
 async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, timeoutMs = 7000) {
   const mod = getProviderModule(scraper);
   if (!mod || typeof mod.getStreams !== 'function') return [];
+  const t0 = Date.now();
 
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
@@ -174,10 +175,17 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
             } : undefined
           });
         }
+        const elapsed = Date.now() - t0;
+        if (mapped.length > 0) {
+          addLog('success', scraper.name || scraper.id, `Encontrados ${mapped.length} streams en ${elapsed}ms`, mapped.map(x => ({ server: x.server, quality: x.qualityKey })));
+        } else {
+          addLog('warn', scraper.name || scraper.id, `Sin resultados en ${elapsed}ms`);
+        }
         resolve(mapped);
       })
       .catch((err) => {
         clearTimeout(timer);
+        addLog('error', scraper.name || scraper.id, `Error: ${err.message}`);
         resolve([]);
       });
   });

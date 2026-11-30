@@ -194,8 +194,8 @@ async function getCinecalidadStreams(media, season = null, episode = null, confi
 
             $('div.se-c div.se-a ul.episodios li, .episodios li').each((_, el) => {
               const epText = $(el).text();
-              const epLink = $(el).find('a').attr('href');
-              const sMatch = epText.match(/(\d+)\s*[-xX]\s*(\d+)/) || epText.match(/T(\d+)\s*E(\d+)/i) || (epLink && epLink.match(/(\d+)x(\d+)/i));
+              const epLink = $(el).find('a').attr('href') || '';
+              const sMatch = epText.match(/S(\d+)\s*[-xXEe]\s*E?(\d+)/i) || epText.match(/(\d+)\s*[-xX]\s*(\d+)/) || epText.match(/T(\d+)\s*E(\d+)/i) || epLink.match(/s(\d+)-e(\d+)/i) || epLink.match(/(\d+)x(\d+)/i);
               if (sMatch && parseInt(sMatch[1], 10) === parseInt(season, 10) && parseInt(sMatch[2], 10) === parseInt(episode, 10)) {
                 if (epLink) foundEpUrl = epLink;
               }
