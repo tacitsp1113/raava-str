@@ -1,6 +1,7 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
 const { cleanTitle } = require('../tmdb');
+const { rankCandidates } = require('../matcher');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveVoe } = require('../extractors/voe');
 const { resolveVidhide, resolveStreamwish } = require('../extractors/vidhide');
@@ -88,42 +89,9 @@ async function searchCinecalidad(base, query) {
   }
 }
 
-function findBestMatch(results, media) {
-  if (!results || results.length === 0) return null;
-
-  const targetClean = media.cleanTitle || cleanTitle(media.title || '');
-  const targetOriginalClean = media.cleanOriginalTitle || cleanTitle(media.originalTitle || '');
-  const targetYear = media.year;
-
-  // 1. Coincidencia exacta de título o título original
-  for (const item of results) {
-    const clean = cleanTitle(item.title);
-    if (clean === targetClean || clean === targetOriginalClean) {
-      return item;
-    }
-  }
-
-  // 2. Coincidencia de año e inclusión
-  if (targetYear) {
-    for (const item of results) {
-      const clean = cleanTitle(item.title);
-      if (item.year && Math.abs(item.year - targetYear) <= 1) {
-        if (clean.includes(targetClean) || targetClean.includes(clean)) {
-          return item;
-        }
-      }
-    }
-  }
-
-  // 3. Fallback inclusión de título
-  for (const item of results) {
-    const clean = cleanTitle(item.title);
-    if (clean && (clean.includes(targetClean) || targetClean.includes(clean))) {
-      return item;
-    }
-  }
-
-  return results[0];
+function findBestMatch(results, media, isSeries = false) {
+  const ranked = rankCandidates(results, media, isSeries);
+  return ranked.length > 0 ? ranked[0] : null;
 }
 
 // Clasificación de prioridad de servidores: VOE > StreamWish > Vimeos > Otros
@@ -207,8 +175,9 @@ async function getCinecalidadStreams(media, season = null, episode = null, confi
         searchResults = await searchCinecalidad(base, media.originalTitle);
       }
 
-      const matched = findBestMatch(searchResults, media);
-      if (!matched || !matched.href) continue;
+      const rankedResults = rankCandidates(searchResults, media, isSeries);
+      if (rankedResults.length === 0) continue;
+      const matched = rankedResults[0];
 
       const candidates = [matched, ...searchResults.filter(r => r.href !== matched.href)];
 

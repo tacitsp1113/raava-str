@@ -1,9 +1,13 @@
 /**
- * Sistema de Logs en Vivo con Buffer Circular en Memoria
- * Permite visualizar en tiempo real qué streams y proveedores responden
+ * Sistema de Logs y Diagnóstico en Vivo con Buffer Circular en Memoria
+ * Permite monitorear en tiempo real cada fase del pipeline:
+ * 1. Búsqueda web
+ * 2. Comparación y descarte de remakes
+ * 3. Localización de episodios
+ * 4. Extracción y validación de servidores
  */
 
-const MAX_LOGS = 80;
+const MAX_LOGS = 120;
 const logsBuffer = [];
 
 function addLog(type, tag, message, details = null) {
@@ -12,7 +16,7 @@ function addLog(type, tag, message, details = null) {
     id: Date.now() + Math.random(),
     time,
     type, // 'info' | 'success' | 'warn' | 'error'
-    tag,  // 'CineCalidad' | 'SeriesFlix' | 'Stremio' | 'TACIT'
+    tag,  // 'CineCalidad' | 'Cuevana' | 'HackStore' | 'RepelisHD' | 'PelisPlus' | 'Stremio' | 'TACIT'
     message,
     details
   };
@@ -22,14 +26,16 @@ function addLog(type, tag, message, details = null) {
     logsBuffer.pop();
   }
 
-  // Imprimir también en stdout para el panel de Render
+  // Imprimir en consola de Render con formato legible y descriptivo
   const prefix = `[${time}] [${tag}]`;
   if (type === 'error') {
-    console.error(`${prefix} ❌ ${message}`, details || '');
+    console.error(`${prefix} ❌ ${message}`, details ? JSON.stringify(details) : '');
   } else if (type === 'warn') {
-    console.warn(`${prefix} ⚠️ ${message}`, details || '');
+    console.warn(`${prefix} ⚠️ ${message}`, details ? JSON.stringify(details) : '');
+  } else if (type === 'success') {
+    console.log(`${prefix} ✅ ${message}`, details ? JSON.stringify(details) : '');
   } else {
-    console.log(`${prefix} ${message}`, details ? JSON.stringify(details) : '');
+    console.log(`${prefix} ℹ️ ${message}`, details ? JSON.stringify(details) : '');
   }
 }
 
@@ -53,10 +59,10 @@ function renderLogsHtml() {
     return `
       <div style="padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; gap: 12px; align-items: flex-start; font-size: 0.86rem;">
         <span style="color: #64748b; font-family: monospace; font-size: 0.78rem; min-width: 65px;">${l.time}</span>
-        <span style="color: ${color}; font-weight: 700; min-width: 110px; font-size: 0.8rem; background: rgba(255,255,255,0.03); padding: 2px 6px; border-radius: 4px; text-align: center;">${icon} ${l.tag}</span>
+        <span style="color: ${color}; font-weight: 700; min-width: 120px; font-size: 0.8rem; background: rgba(255,255,255,0.03); padding: 2px 6px; border-radius: 4px; text-align: center;">${icon} ${l.tag}</span>
         <div style="flex: 1; word-break: break-word;">
-          <div style="color: #f1f5f9;">${l.message}</div>
-          ${l.details ? `<pre style="font-family: monospace; font-size: 0.76rem; color: #94a3b8; margin-top: 4px; background: rgba(0,0,0,0.3); padding: 6px; border-radius: 6px; overflow-x: auto;">${typeof l.details === 'object' ? JSON.stringify(l.details, null, 2) : l.details}</pre>` : ''}
+          <div style="color: #f1f5f9; font-weight: 500;">${l.message}</div>
+          ${l.details ? `<pre style="font-family: monospace; font-size: 0.76rem; color: #94a3b8; margin-top: 5px; background: rgba(0,0,0,0.4); padding: 8px; border-radius: 6px; overflow-x: auto; border: 1px solid rgba(255,255,255,0.04);">${typeof l.details === 'object' ? JSON.stringify(l.details, null, 2) : l.details}</pre>` : ''}
         </div>
       </div>
     `;
@@ -67,30 +73,28 @@ function renderLogsHtml() {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TACIT STR - Monitor de Logs en Vivo</title>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <title>TACIT STR - Monitor de Diagnóstico y Logs</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
-    body { background: #0b0f17; color: #f1f5f9; min-height: 100vh; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; }
-    .container { max-width: 900px; width: 100%; background: rgba(16, 22, 34, 0.95); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px; box-shadow: 0 25px 50px rgba(0,0,0,0.6); overflow: hidden; }
-    .header { padding: 20px 24px; background: rgba(14, 165, 233, 0.08); border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: space-between; align-items: center; }
-    .title { font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
-    .badge { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: #34d399; background: rgba(16, 185, 129, 0.12); padding: 3px 8px; border-radius: 6px; }
+    body { background: #070b14; color: #f1f5f9; min-height: 100vh; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; }
+    .container { max-width: 1000px; width: 100%; background: rgba(13, 19, 33, 0.95); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px; box-shadow: 0 25px 50px rgba(0,0,0,0.7); overflow: hidden; }
+    .header { padding: 20px 24px; background: linear-gradient(90deg, rgba(14, 165, 233, 0.12), rgba(16, 185, 129, 0.06)); border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .title { font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 8px; color: #00d2ff; }
+    .badge { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: #34d399; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); padding: 4px 10px; border-radius: 6px; }
     .controls { display: flex; gap: 8px; }
-    .btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; cursor: pointer; text-decoration: none; }
-    .btn:hover { background: rgba(255,255,255,0.12); }
+    .btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #fff; padding: 7px 14px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; text-decoration: none; transition: 0.2s; }
+    .btn:hover { background: rgba(0, 210, 255, 0.2); border-color: #00d2ff; }
     .logs-box { max-height: 75vh; overflow-y: auto; }
-    .empty { padding: 40px; text-align: center; color: #64748b; font-size: 0.9rem; }
+    .empty { padding: 50px 20px; text-align: center; color: #64748b; font-size: 0.95rem; }
   </style>
   <script>
-    // Auto refrescar cada 3.5 segundos para ver peticiones en vivo
     setInterval(() => {
       fetch('/api/logs')
         .then(res => res.json())
         .then(data => {
           const countEl = document.getElementById('logCount');
           if (countEl) countEl.textContent = data.length + ' eventos';
-          // Si cambia la cantidad de logs, recarga suavemente
           if (window.lastCount !== undefined && window.lastCount !== data.length) {
             window.location.reload();
           }
@@ -103,8 +107,8 @@ function renderLogsHtml() {
   <div class="container">
     <div class="header">
       <div>
-        <div class="title">📡 Monitor de Peticiones y Logs en Vivo</div>
-        <p style="font-size: 0.8rem; color: #94a3b8; margin-top: 3px;">Monitoreando activamente <strong>SeriesFlix</strong> y <strong>CineCalidad</strong></p>
+        <div class="title">📡 TACIT STR · Diagnóstico en Vivo</div>
+        <p style="font-size: 0.8rem; color: #94a3b8; margin-top: 4px;">Monitor en tiempo real de consultas, coincidencias, episodios y extracción de servidores</p>
       </div>
       <div class="controls">
         <span class="badge" id="logCount">${logs.length} eventos</span>
@@ -113,7 +117,7 @@ function renderLogsHtml() {
       </div>
     </div>
     <div class="logs-box">
-      ${rows.length > 0 ? rows : '<div class="empty">Esperando peticiones desde Stremio... Abre una película o serie para ver los logs en tiempo real.</div>'}
+      ${rows.length > 0 ? rows : '<div class="empty">Esperando peticiones desde Stremio... Abre una película o serie para ver los diagnósticos en tiempo real.</div>'}
     </div>
   </div>
 </body>

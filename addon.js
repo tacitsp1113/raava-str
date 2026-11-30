@@ -439,7 +439,7 @@ function buildWebTasks(media, season, episode, isSeries, isAnime, config) {
         (async () => {
           const t0 = Date.now();
           addLog('info', 'RepelisHD', `Buscando "${media.title}"...`);
-          const s = await getRepelisHDStreams(type, id, { imdbId: media.imdbId, season, episode });
+          const s = await getRepelisHDStreams(isSeries ? 'series' : 'movie', media.imdbId || id, { imdbId: media.imdbId, season, episode });
           const elapsed = Date.now() - t0;
           if (s.length > 0) {
             addLog('success', 'RepelisHD', `Encontrados ${s.length} streams en ${elapsed}ms`, s.map(x => ({ server: 'Dropload', quality: '720p/1080p' })));

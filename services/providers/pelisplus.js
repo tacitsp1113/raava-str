@@ -1,6 +1,7 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
 const { cleanTitle } = require('../tmdb');
+const { rankCandidates } = require('../matcher');
 const { resolveVoe } = require('../extractors/voe');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveVidhide, resolveStreamwish } = require('../extractors/vidhide');
@@ -48,41 +49,8 @@ async function searchPelisplus(query) {
 }
 
 function findBestMatch(results, media, isSeries = false) {
-  if (!results || results.length === 0) return null;
-
-  const targetClean = media.cleanTitle || cleanTitle(media.title || '');
-  const targetOriginalClean = media.cleanOriginalTitle || cleanTitle(media.originalTitle || '');
-  const targetYear = media.year;
-
-  // 1. Filter candidates by content type
-  const typeFiltered = isSeries
-    ? results.filter(r => r.href.includes('/serie/'))
-    : results.filter(r => r.href.includes('/pelicula/'));
-  const candidates = typeFiltered.length > 0 ? typeFiltered : results;
-
-  // 2. Exact clean title match
-  for (const item of candidates) {
-    const clean = cleanTitle(item.title);
-    if (clean === targetClean || clean === targetOriginalClean) return item;
-  }
-
-  // 3. Exact year match with title match
-  if (targetYear) {
-    for (const item of candidates) {
-      const clean = cleanTitle(item.title);
-      if (item.year && Math.abs(item.year - targetYear) <= 1) {
-        if (clean === targetClean || clean.includes(targetClean) || targetClean.includes(clean)) return item;
-      }
-    }
-  }
-
-  // 4. Substring match
-  for (const item of candidates) {
-    const clean = cleanTitle(item.title);
-    if (clean && (clean.includes(targetClean) || targetClean.includes(clean))) return item;
-  }
-
-  return candidates[0];
+  const ranked = rankCandidates(results, media, isSeries);
+  return ranked.length > 0 ? ranked[0] : null;
 }
 
 async function getPelisplusStreams(media, season = null, episode = null, config = {}) {
