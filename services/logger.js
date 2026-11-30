@@ -83,12 +83,59 @@ function renderLogsHtml() {
     .title { font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 8px; color: #00d2ff; }
     .badge { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: #34d399; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); padding: 4px 10px; border-radius: 6px; }
     .controls { display: flex; gap: 8px; }
-    .btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #fff; padding: 7px 14px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; text-decoration: none; transition: 0.2s; }
+    .btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #fff; padding: 7px 14px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; text-decoration: none; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; }
     .btn:hover { background: rgba(0, 210, 255, 0.2); border-color: #00d2ff; }
+    .btn.btn-cyan { background: rgba(0, 210, 255, 0.15); border-color: rgba(0, 210, 255, 0.4); color: #38bdf8; }
+    .btn.btn-cyan:hover { background: #00d2ff; color: #040914; }
     .logs-box { max-height: 75vh; overflow-y: auto; }
     .empty { padding: 50px 20px; text-align: center; color: #64748b; font-size: 0.95rem; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px); background: #00d2ff; color: #040914; padding: 10px 20px; border-radius: 999px; font-weight: 800; font-size: 0.85rem; transition: transform 0.25s, opacity 0.25s; opacity: 0; pointer-events: none; z-index: 100; box-shadow: 0 10px 25px rgba(0,210,255,0.4); }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
   </style>
   <script>
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (t) {
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2000);
+      }
+    }
+
+    function formatEntry(l) {
+      let str = '[' + l.time + '] [' + l.tag + '] ' + l.message;
+      if (l.details) {
+        str += '\\n' + (typeof l.details === 'object' ? JSON.stringify(l.details, null, 2) : l.details);
+      }
+      return str;
+    }
+
+    function copiarLogs(tipo) {
+      fetch('/api/logs')
+        .then(res => res.json())
+        .then(logs => {
+          if (!logs || logs.length === 0) return showToast('No hay logs para copiar');
+          let seleccion = [];
+          if (tipo === 'ultimo') {
+            seleccion = logs.slice(0, 1);
+          } else if (tipo === '2') {
+            seleccion = logs.slice(0, 2);
+          } else if (tipo === 'peticion') {
+            // Extraer hasta la última petición de Stremio
+            let cut = logs.findIndex((l, i) => i > 0 && (l.tag === 'Stremio' || l.message.includes('Petición:')));
+            seleccion = cut > 0 ? logs.slice(0, cut) : logs.slice(0, 15);
+          } else {
+            seleccion = logs;
+          }
+          const texto = seleccion.map(formatEntry).join('\\n\\n');
+          navigator.clipboard.writeText(texto).then(() => {
+            showToast('✅ Copiado al portapapeles (' + seleccion.length + ' eventos)');
+          }).catch(() => {
+            showToast('❌ Error copiando al portapapeles');
+          });
+        });
+    }
+
     setInterval(() => {
       fetch('/api/logs')
         .then(res => res.json())
@@ -104,6 +151,7 @@ function renderLogsHtml() {
   </script>
 </head>
 <body>
+  <div id="toast" class="toast"></div>
   <div class="container">
     <div class="header">
       <div>
@@ -112,6 +160,10 @@ function renderLogsHtml() {
       </div>
       <div class="controls">
         <span class="badge" id="logCount">${logs.length} eventos</span>
+        <button onclick="copiarLogs('ultimo')" class="btn btn-cyan" title="Copiar el último evento registrado">📋 Copiar Último</button>
+        <button onclick="copiarLogs('2')" class="btn" title="Copiar los últimos 2 eventos">📋 Últimos 2</button>
+        <button onclick="copiarLogs('peticion')" class="btn" title="Copiar toda la última consulta de Stremio">📋 Última Consulta</button>
+        <button onclick="copiarLogs('todos')" class="btn" title="Copiar todos los logs">📋 Todo</button>
         <a href="/logs" class="btn">🔄 Refrescar</a>
         <a href="/configure" class="btn">⚙️ Configurar</a>
       </div>

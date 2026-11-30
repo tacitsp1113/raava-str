@@ -107,7 +107,7 @@ function formatTacitTitle(item, provName) {
   return `🎬 ${q} · ${srv}\n${cleanLang}\n⚡ ${provName}`;
 }
 
-async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, timeoutMs = 7000) {
+async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, timeoutMs = 9500) {
   const mod = getProviderModule(scraper);
   if (!mod || typeof mod.getStreams !== 'function') return [];
   const t0 = Date.now();
