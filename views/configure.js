@@ -247,6 +247,7 @@ const PROVEEDORES_LISTA = [
   { id: 'hackstore', nombre: 'HackStore (Vimeos / Directo)', grupo: 'peliculas' },
   { id: 'lamovie', nombre: 'LaMovie', grupo: 'peliculas' },
   { id: 'pelisplus', nombre: 'PelisPlus', grupo: 'peliculas' },
+  { id: 'repelishd', nombre: 'RepelisHD (Dropload / Latino)', grupo: 'peliculas' },
   { id: 'gnula', nombre: 'Gnula (StreamWish)', grupo: 'peliculas' },
   { id: 'seriesflix', nombre: 'SeriesFlix', grupo: 'peliculas' },
   { id: 'pelisgo', nombre: 'PelisGo (Latino / Cast)', grupo: 'peliculas' },

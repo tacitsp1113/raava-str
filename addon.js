@@ -9,6 +9,7 @@ const { getCuevanaStreams } = require('./services/providers/cuevana');
 const { getPelisplusStreams } = require('./services/providers/pelisplus');
 const { getHackstoreStreams } = require('./services/providers/hackstore');
 const { getTioanimeStreams } = require('./services/providers/tioanime');
+const { getStreams: getRepelisHDStreams } = require('./services/providers/repelishd');
 const { addLog } = require('./services/logger');
 
 const DEFAULT_RENDER_TOP = [
@@ -431,7 +432,31 @@ function buildWebTasks(media, season, episode, isSeries, isAnime, config) {
     );
   }
 
-  // 8. LACartoons (Respaldo para series animadas)
+  // 8. RepelisHD (PlayLatinSRC - Dropload Directo)
+  if (shouldRun('repelishd')) {
+    providerTasks.push(
+      taskWithTimeout(
+        (async () => {
+          const t0 = Date.now();
+          addLog('info', 'RepelisHD', `Buscando "${media.title}"...`);
+          const s = await getRepelisHDStreams(type, id, { imdbId: media.imdbId, season, episode });
+          const elapsed = Date.now() - t0;
+          if (s.length > 0) {
+            addLog('success', 'RepelisHD', `Encontrados ${s.length} streams en ${elapsed}ms`, s.map(x => ({ server: 'Dropload', quality: '720p/1080p' })));
+          } else {
+            addLog('warn', 'RepelisHD', `Sin resultados en ${elapsed}ms`);
+          }
+          return s;
+        })().catch(e => {
+          addLog('error', 'RepelisHD', `Error: ${e.message}`);
+          return [];
+        }),
+        TASK_TIMEOUT
+      )
+    );
+  }
+
+  // 9. LACartoons (Respaldo para series animadas)
   if (isSeries && shouldRun('lacartoons')) {
     providerTasks.push(
       taskWithTimeout(
