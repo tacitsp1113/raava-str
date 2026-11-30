@@ -43,11 +43,27 @@ async function searchPosts(media, postType = 'movies') {
   if (cached) return cached;
 
   try {
-    const query = encodeURIComponent(clean);
-    const url = `${API_BASE}/search?post_type=${postType}&query=${query}`;
-    const res = await axios.get(url, { headers: HEADERS, timeout: 5000 });
-    const raw = res.data?.data;
-    const items = (raw && Array.isArray(raw.posts)) ? raw.posts : raw;
+    // 1. Probar con título limpio completo
+    let query = encodeURIComponent(clean);
+    let url = `${API_BASE}/search?post_type=${postType}&query=${query}`;
+    let res = await axios.get(url, { headers: HEADERS, timeout: 5000 });
+    let raw = res.data?.data;
+    let items = (raw && Array.isArray(raw.posts)) ? raw.posts : (Array.isArray(raw) ? raw : []);
+
+    // 2. Si la API de Hackstore devolvió posts que no tienen la palabra clave, reintentar con la palabra principal (ej. Avatar)
+    const keyword = (title.split(':')[0] || title.split(' ')[0] || '').trim();
+    const cleanKeyword = cleanTitle(keyword);
+    if (cleanKeyword && (items.length === 0 || items.every(p => !cleanTitle(p.title || '').includes(cleanKeyword)))) {
+      const simpleQuery = encodeURIComponent(keyword);
+      const simpleUrl = `${API_BASE}/search?post_type=${postType}&query=${simpleQuery}`;
+      const simpleRes = await axios.get(simpleUrl, { headers: HEADERS, timeout: 5000 });
+      const simpleRaw = simpleRes.data?.data;
+      const simpleItems = (simpleRaw && Array.isArray(simpleRaw.posts)) ? simpleRaw.posts : (Array.isArray(simpleRaw) ? simpleRaw : []);
+      if (simpleItems.length > 0) {
+        items = simpleItems;
+      }
+    }
+
     const result = Array.isArray(items) ? items : [];
     setCached(cacheKey, result);
     return result;
@@ -83,9 +99,9 @@ async function getEpisodes(showId) {
 
   try {
     const url = `${API_BASE}/episodes?post_id=${showId}`;
-    const res = await axios.get(url, { headers: HEADERS, timeout: 4000 });
+    const res = await axios.get(url, { headers: HEADERS, timeout: 5000 });
     const raw = res.data?.data;
-    const items = (raw && Array.isArray(raw.posts)) ? raw.posts : raw;
+    const items = (raw && Array.isArray(raw.posts)) ? raw.posts : (Array.isArray(raw) ? raw : []);
     const result = Array.isArray(items) ? items : [];
     setCached(cacheKey, result);
     return result;
@@ -165,10 +181,9 @@ async function getHackstoreStreams(media, season = null, episode = null, config 
 
   try {
     if (isSeries) {
-      posts = await searchPosts(media, 'tvshows');
-      if (posts.length === 0) {
-        posts = await searchPosts(media, 'animes');
-      }
+      const tvPosts = await searchPosts(media, 'tvshows');
+      const animePosts = await searchPosts(media, 'animes');
+      posts = [...tvPosts, ...animePosts];
     } else {
       posts = await searchPosts(media, 'movies');
     }
