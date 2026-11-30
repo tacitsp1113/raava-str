@@ -150,7 +150,8 @@ async function extractMovieStreams(pageUrl) {
         if (isAlive) {
           const s = buildStreamObject({
             provider: 'repelishd',
-            serverName: 'Ufoload',
+            serverName: 'Ufoload 🐢',
+            serverTier: 2,
             url: resolved.url,
             quality: resolved.quality || '1080p',
             language: cand.language,
@@ -242,7 +243,8 @@ async function extractSeriesStreams(baseSeriesUrl, targetSeason, targetEpisode) 
             if (isAlive) {
               const s = buildStreamObject({
                 provider: 'repelishd',
-                serverName: 'Ufoload',
+                serverName: 'Ufoload 🐢',
+                serverTier: 2,
                 url: resolved.url,
                 quality: resolved.quality || '1080p',
                 language,
