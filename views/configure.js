@@ -103,6 +103,8 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
   .opcion.grande div b { display: block; color: inherit; }
   .badge-top { font-size: 10px; font-weight: 800; background: rgba(0, 210, 255, 0.18); border: 1px solid var(--cian); color: #38bdf8; padding: 2px 7px; border-radius: 999px; margin-left: 6px; letter-spacing: 0.04em; display: inline-flex; align-items: center; vertical-align: middle; }
   .badge-rank { font-size: 10px; font-weight: 800; background: var(--cian); color: #040914; padding: 2px 7px; border-radius: 999px; margin-left: 6px; letter-spacing: 0.04em; display: inline-flex; align-items: center; vertical-align: middle; }
+  .pill-acronimo { font-size: 10px; font-weight: 800; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); color: #94a3b8; padding: 2px 6px; border-radius: 6px; margin-right: 6px; font-family: monospace; letter-spacing: 0.05em; display: inline-flex; align-items: center; vertical-align: middle; }
+  .opcion.on .pill-acronimo { background: rgba(56, 189, 248, 0.2); border-color: rgba(56, 189, 248, 0.4); color: #38bdf8; }
   .caja-url { display: flex; gap: 10px; align-items: center; background: #040813; border: 1px solid var(--borde); border-radius: 16px; padding: 8px 8px 8px 16px; margin-top: 14px; }
   .caja-url code { flex: 1; color: #7dd3fc; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .caja-url .btn { padding: 10px 16px; font-size: 14px; border-radius: 12px; }
@@ -184,7 +186,7 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
       <!-- VISTA FUENTES / SITIOS -->
       <section class="vista" id="v-fuentes">
         <div class="encabezado"><h1>Sitios</h1><p>Selecciona hasta 12 fuentes activas. El orden en el que las selecciones define su prioridad en Stremio (la fuente con Prioridad #1 aparecerá primero en tus resultados).</p></div>
-        <div class="aviso"><span>ⓘ</span><div>Todos los raspadores entregan streaming directo HTTPS bajo el nombre <b>${baseUrl.includes('vercel.app') ? 'TACIT ANIME' : 'TACIT CINEMA'}</b>, con audio Latino preferente y sin bloqueos de IP. Las insignias <b>⚡ TOP</b> / <b>⭐ TOP</b> muestran la recomendación oficial (con el puesto #1 al #12), y las insignias <b>Prioridad #N</b> indican el orden exacto que has elegido.</div></div>
+        <div class="aviso"><span>ⓘ</span><div>Todos los raspadores entregan streaming directo HTTPS bajo el nombre <b>${baseUrl.includes('vercel.app') ? 'TACIT ANIME' : 'TACIT CINEMA'}</b>, con audio Latino preferente. Las etiquetas grises <b>[PP]</b>, <b>[CC]</b>, <b>[HS]</b> son las siglas que verás en Stremio cuando dos o más sitios compartan el mismo video. Las insignias <b>Prioridad #N</b> indican tu orden de preferencia.</div></div>
         <div style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;align-items:center;">
           <button class="btn btn-claro" id="btn-solo-top" style="font-size:13px;padding:8px 14px;">${baseUrl.includes('vercel.app') ? '⚡ Activar las fuentes TOP de Vercel' : '⭐ Activar las fuentes TOP de Render'}</button>
           <button class="btn btn-claro" id="btn-desactivar-todas" style="font-size:13px;padding:8px 14px;">Desactivar todas</button>
@@ -437,6 +439,15 @@ function guardar() {
   pintarResumen();
 }
 
+const ACRONIMOS = {
+  pelispanda: 'PP', cinecalidad: 'CC', cuevana: 'CV', hackstore: 'HS', repelishd: 'RH',
+  seriesflix: 'SF', pelispedia: 'PD', seriesmetro: 'SM', allcalidad: 'AC', pelishax: 'PH',
+  lamovie: 'LM', pelisplus: 'PL', lacartoons: 'LC', tioanime: 'TA', allpeliculasse: 'AP',
+  doramasflix: 'DF', doramasyt: 'DY', mundodonghua: 'MD', reydonghua: 'RD', donghualife: 'DL',
+  jkanime: 'JK', latanime: 'LA', katanime: 'KA', animejl: 'AJ', monoschinos: 'MC',
+  henaojara: 'HJ', animeav1: 'AV', moviebox: 'MB'
+};
+
 function pintarFuentes() {
   const actArray = activos();
   const actSet = new Set(actArray);
@@ -456,6 +467,7 @@ function pintarFuentes() {
         const isAct = actSet.has(p.id);
         const userPos = isAct ? actArray.indexOf(p.id) : -1;
         const topPos = topSet.has(p.id) ? topList.indexOf(p.id) : -1;
+        const acr = ACRONIMOS[p.id] || p.id.slice(0, 2).toUpperCase();
 
         let badge = '';
         if (isAct) {
@@ -465,7 +477,7 @@ function pintarFuentes() {
         }
 
         return '<div class="opcion ' + (isAct ? 'on' : '') + '" data-prov="' + esc(p.id) + '">' +
-          CHECK + esc(p.nombre) + badge +
+          CHECK + '<span class="pill-acronimo">' + acr + '</span>' + esc(p.nombre) + badge +
           '</div>';
       }).join('') +
       '</div></div>';

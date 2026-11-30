@@ -79,8 +79,79 @@ function buildStreamObject({
   };
 }
 
+const PROVIDER_ACRONYMS = {
+  pelispanda: 'PP',
+  cinecalidad: 'CC',
+  cuevana: 'CV',
+  hackstore: 'HS',
+  repelishd: 'RH',
+  seriesflix: 'SF',
+  pelispedia: 'PD',
+  seriesmetro: 'SM',
+  allcalidad: 'AC',
+  pelishax: 'PH',
+  lamovie: 'LM',
+  pelisplus: 'PL',
+  lacartoons: 'LC',
+  tioanime: 'TA',
+  allpeliculasse: 'AP',
+  doramasflix: 'DF',
+  doramasyt: 'DY',
+  mundodonghua: 'MD',
+  reydonghua: 'RD',
+  donghualife: 'DL',
+  jkanime: 'JK',
+  latanime: 'LA',
+  katanime: 'KA',
+  animejl: 'AJ',
+  monoschinos: 'MC',
+  henaojara: 'HJ',
+  animeav1: 'AV',
+  moviebox: 'MB'
+};
+
+function getProviderAcronym(providerId = '') {
+  const p = (providerId || '').toLowerCase().replace(/[^a-z]/g, '');
+  return PROVIDER_ACRONYMS[p] || p.slice(0, 2).toUpperCase();
+}
+
+/**
+ * Añade acrónimos de proveedores secundarios que también encontraron el mismo stream exacto
+ * Formato: "⚡ PelisPanda · CC · CV · HS · T1E1"
+ */
+function appendProviderAcronyms(stream, extraProviders = []) {
+  if (!stream || !extraProviders || extraProviders.length === 0) return stream;
+
+  const currentAcronym = getProviderAcronym(stream.provider);
+  const acronyms = extraProviders
+    .map(p => getProviderAcronym(p))
+    .filter(Boolean)
+    .filter((v, i, a) => a.indexOf(v) === i && v !== currentAcronym);
+
+  if (acronyms.length === 0) return stream;
+
+  const extraStr = acronyms.join(' · ');
+  const lines = (stream.title || '').split('\n');
+  if (lines.length >= 3) {
+    const epMatch = lines[2].match(/(·\s*T\d+.*)$/);
+    if (epMatch) {
+      lines[2] = lines[2].replace(epMatch[1], `· ${extraStr} ${epMatch[1]}`);
+    } else {
+      lines[2] = `${lines[2]} · ${extraStr}`;
+    }
+    lines[2] = lines[2].replace(/\s+/g, ' ').trim();
+    stream.title = lines.join('\n');
+  } else {
+    stream.title = `${stream.title} · ${extraStr}`;
+  }
+  return stream;
+}
+
 module.exports = {
   buildStreamObject,
   normalizeQuality,
-  formatLanguage
+  formatLanguage,
+  getProviderAcronym,
+  appendProviderAcronyms,
+  PROVIDER_ACRONYMS
 };

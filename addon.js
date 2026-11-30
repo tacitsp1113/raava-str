@@ -10,6 +10,7 @@ const { getPelisplusStreams } = require('./services/providers/pelisplus');
 const { getHackstoreStreams } = require('./services/providers/hackstore');
 const { getTioanimeStreams } = require('./services/providers/tioanime');
 const { getStreams: getRepelisHDStreams } = require('./services/providers/repelishd');
+const { appendProviderAcronyms } = require('./services/formatter');
 const { addLog } = require('./services/logger');
 
 const DEFAULT_RENDER_TOP = [
@@ -242,7 +243,14 @@ async function resolveStreams(type, id, rawConfig, isVercel = false) {
       finalStreams.length > 0 ? 'success' : 'warn',
       'TACIT',
       `Finalizado: entregando ${finalStreams.length} stream(s) para "${media.title}"`,
-      finalStreams.map(f => ({ name: f.name, title: f.title?.split('\n')[0] }))
+      finalStreams.map(f => {
+        const lines = (f.title || '').split('\n');
+        return {
+          header: lines[0] || f.name,
+          audio: lines[1] || 'Latino',
+          fuente: lines[2] || f.provider
+        };
+      })
     );
 
     const result = { streams: finalStreams };
@@ -508,12 +516,22 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
     return allowedQualities.includes(q);
   });
 
-  // B. Ordenamiento por prioridad de proveedores y calidad (antes de deduplicar, para priorizar fuentes TOP)
+  // B. Jerarquía Universal de Ordenamiento:
+  // 1. Idioma: Latino / Multi / Dual primero, Castellano puro segundo, Subtitulado al final
+  // 2. Calidad: 4K > 1080p > 720p > 480p
+  // 3. Prioridad de proveedores definida por el usuario (PelisPanda #1, CineCalidad #2, etc.)
   const providerList = isSeries ? config.providers?.series : config.providers?.movie;
   const getProvRank = (p) => {
     if (!providerList || !Array.isArray(providerList)) return 999;
     const idx = providerList.indexOf(p);
     return idx === -1 ? 999 : idx;
+  };
+
+  const getLangRank = (s) => {
+    const text = `${s.language || ''} ${s.audio || ''} ${s.title || ''}`.toLowerCase();
+    if (text.includes('lat') || text.includes('mex') || text.includes('dual') || text.includes('multi')) return 3;
+    if (text.includes('cast') || text.includes('esp')) return 2;
+    return 1;
   };
 
   const qRank = (q) => {
@@ -524,25 +542,52 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
   };
 
   streams.sort((a, b) => {
-    // 1. Orden de prioridad de proveedores definido por el usuario (PelisPanda #1, etc.)
-    const rankA = getProvRank(a.provider);
-    const rankB = getProvRank(b.provider);
-    if (rankA !== rankB) return rankA - rankB;
+    // 1. Idioma
+    const diffLang = getLangRank(b) - getLangRank(a);
+    if (diffLang !== 0) return diffLang;
 
     // 2. Calidad más alta primero
     const diffQ = qRank(b.qualityKey) - qRank(a.qualityKey);
     if (diffQ !== 0) return diffQ;
 
+    // 3. Prioridad de proveedores configurada por el usuario
+    const rankA = getProvRank(a.provider);
+    const rankB = getProvRank(b.provider);
+    if (rankA !== rankB) return rankA - rankB;
+
     return 0;
   });
 
-  // C. Deduplicación por URL exacta (conserva el stream del proveedor con mayor prioridad)
-  const seenUrls = new Set();
-  streams = streams.filter(s => {
-    if (!s.url || seenUrls.has(s.url)) return false;
-    seenUrls.add(s.url);
-    return true;
-  });
+  // C. Deduplicación inteligente por archivo/URL y Fusión de siglas
+  function extractStreamKey(url) {
+    if (!url) return '';
+    try {
+      const u = new URL(url);
+      return u.pathname || url.split('?')[0];
+    } catch (_) {
+      return url.split('?')[0];
+    }
+  }
+
+  const urlMap = new Map();
+  for (const s of streams) {
+    if (!s.url) continue;
+    const key = extractStreamKey(s.url);
+    if (!urlMap.has(key)) {
+      urlMap.set(key, { primary: s, extraProviders: [] });
+    } else {
+      const entry = urlMap.get(key);
+      if (s.provider && s.provider !== entry.primary.provider) {
+        entry.extraProviders.push(s.provider);
+      }
+    }
+  }
+
+  const deduplicatedStreams = [];
+  for (const { primary, extraProviders } of urlMap.values()) {
+    deduplicatedStreams.push(appendProviderAcronyms(primary, extraProviders));
+  }
+  streams = deduplicatedStreams;
 
   // D. Límites numéricos: por proveedor y total combinado
   const maxPerProvider = Math.max(1, parseInt(config.maxWebStreamsPerProvider, 10) || 4);
