@@ -32,7 +32,11 @@ async function checkAllProviders() {
     pingUrl('PelisPlus HD', 'https://pelisplushd.bz/search?s=avatar'),
     pingUrl('TioAnime', 'https://tioanime.com/directorio?q=naruto'),
     pingUrl('LaMovie', 'https://lamovie.org/wp-api/v1/search?q=avatar&postType=any&postsPerPage=5', true),
-    pingUrl('LACartoons', 'https://www.lacartoons.com/?Titulo=spider')
+    pingUrl('LACartoons', 'https://www.lacartoons.com/?Titulo=spider'),
+    pingUrl('RepelisHD (PlayLatin)', 'https://playlatinsrc.co/movie/tt1392170?lang=latino'),
+    pingUrl('PelisPanda', 'https://pelispanda.com/'),
+    pingUrl('PelisHax', 'https://pelishaxpro.com/movies/70160'),
+    pingUrl('AllCalidad', 'https://sololatino.net/?s=avatar')
   ];
 
   const results = await Promise.all(checks);

@@ -140,10 +140,18 @@ async function getStreams(type, id, extra = {}) {
         if (resolved && resolved.url) {
           const isAlive = await isStreamAlive(resolved.url, resolved.headers);
           if (isAlive) {
+            const cleanLang = langLabel === 'Latino' ? '🇲🇽 Español Latino' : (langLabel === 'Castellano' ? '🇪🇸 Castellano' : '🌐 Subtitulado');
             streams.push({
-              name: `[RepelisHD] Dropload · ${langLabel}`,
-              title: `⚡ Dropload 720p/1080p · [${langLabel}]\nRepelisHD (PlayLatin)`,
+              provider: 'repelishd',
+              server: 'Dropload',
+              serverTier: 2,
+              isDirect: true,
+              qualityKey: '1080p',
+              seeders: 999,
+              name: 'TACIT STR · WEB',
+              title: `🎬 1080P · H.264 · SDR · Dropload\n${cleanLang}\n⚡ RepelisHD`,
               url: resolved.url,
+              headers: (resolved.headers && Object.keys(resolved.headers).length > 0) ? resolved.headers : undefined,
               behaviorHints: {
                 notWebReady: false,
                 proxyHeaders: {
