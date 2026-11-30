@@ -247,7 +247,7 @@ async function fetchSuiteStreams(tmdbId, mediaType, season, episode, isAnime, us
   addLog('info', 'Suite', `Consultando ${scrapersToRun.length} raspadores prioritarios para ${manifestType} TMDB:${tmdbId}...`);
 
   const tasks = scrapersToRun.map((scraper) => {
-    return runProviderSafe(scraper, tmdbId, manifestType, season, episode, 7000);
+    return runProviderSafe(scraper, tmdbId, manifestType, season, episode, 9500);
   });
 
   const settled = await Promise.allSettled(tasks);
