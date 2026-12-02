@@ -3,29 +3,6 @@
   "version": "2.2.0",
   "scrapers": [
     {
-      "id": "lamovie",
-      "name": "LaMovie",
-      "description": "Proveedor premium con enlaces directos en 1080p y enfoque Latino.",
-      "version": "3.7.9",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/lamovie.js",
-      "enabled": true,
-      "logo": "https://lamovie.cc/img/favicon.png",
-      "contentLanguage": [
-        "es"
-      ],
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "limited": false,
-      "supportsExternalPlayer": true
-    },
-    {
       "id": "moviebox",
       "name": "MovieBox",
       "description": "Peliculas y series de MovieBox, solo con audio en Español y Latino.",
@@ -35,23 +12,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/moviebox.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
-      "id": "cinecalidad",
-      "name": "CineCalidad",
-      "description": "Películas en Latino desde CineCalidad. Vimeos, VOE, StreamWish.",
-      "version": "3.8.9",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/cinecalidad.js",
+      "filename": "moviebox.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -67,7 +28,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/peliserieshoy.js",
+      "filename": "peliserieshoy.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -83,54 +44,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/seriesmetro.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
-      "id": "hackstore",
-      "name": "HackStore",
-      "description": "Streams en Latino desde HackStore.",
-      "version": "3.7.9",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/hackstore.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
-      "id": "lacartoons",
-      "name": "LACartoons",
-      "description": "Caricaturas y series animadas clasicas en Español Latino, via lacartoons.com.",
-      "version": "2.6.9",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "tv"
-      ],
-      "filename": "providers/lacartoons.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
-      "id": "cuevana",
-      "name": "Cuevana",
-      "description": "Peliculas y series en Latino desde Cuevana.",
-      "version": "2.7.9",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/cuevana_unbuendato.js",
+      "filename": "seriesmetro.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -146,7 +60,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/pelisgo.js",
+      "filename": "pelisgo.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -162,23 +76,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/pelispedia.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
-      "id": "pelisplus",
-      "name": "PelisPlus",
-      "description": "Peliculas y series en Latino desde PelisPlus (pelisplushd.la).",
-      "version": "2.6.9",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/pelisplus.js",
+      "filename": "pelispedia.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -194,23 +92,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/tioplus.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
-      "id": "videasy",
-      "name": "VidEasy",
-      "description": "VidEasy filtrado: servidor LaMovie en Latino y videos con pista de audio en Latino o Castellano.",
-      "version": "2.7.0",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/videasy.js",
+      "filename": "tioplus.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -226,7 +108,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/allcalidad.js",
+      "filename": "allcalidad.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -242,7 +124,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/animeav1.js",
+      "filename": "animeav1.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -258,7 +140,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/animejl.js",
+      "filename": "animejl.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -274,7 +156,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/doramasflix.js",
+      "filename": "doramasflix.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -289,7 +171,7 @@
       "supportedTypes": [
         "tv"
       ],
-      "filename": "providers/doramasyt.js",
+      "filename": "doramasyt.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -305,7 +187,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/latanime.js",
+      "filename": "latanime.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -321,23 +203,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/entrepeliculasyseries.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
-      "id": "seriesflix",
-      "name": "SeriesFlix",
-      "description": "Series y peliculas en Latino desde SeriesFlix.",
-      "version": "1.6.9",
-      "author": "AdrianJael",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/seriesflix.js",
+      "filename": "entrepeliculasyseries.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -353,7 +219,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/jkanime.js",
+      "filename": "jkanime.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -369,23 +235,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/monoschinos.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
-      "id": "tioanime",
-      "name": "TioAnime",
-      "description": "Anime subtitulado desde TioAnime.",
-      "version": "2.6.9",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/tioanime.js",
+      "filename": "monoschinos.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -400,7 +250,7 @@
       "supportedTypes": [
         "tv"
       ],
-      "filename": "providers/mundodonghua.js",
+      "filename": "mundodonghua.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -415,7 +265,7 @@
       "supportedTypes": [
         "tv"
       ],
-      "filename": "providers/reydonghua.js",
+      "filename": "reydonghua.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -430,7 +280,7 @@
       "supportedTypes": [
         "movie"
       ],
-      "filename": "providers/peliculasflix.js",
+      "filename": "peliculasflix.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -446,7 +296,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/rcn.js",
+      "filename": "rcn.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -462,7 +312,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/vitaminagg.js",
+      "filename": "vitaminagg.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -478,7 +328,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/vimeus.js",
+      "filename": "vimeus.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -494,7 +344,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/homecine.js",
+      "filename": "homecine.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -510,7 +360,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/areshd.js",
+      "filename": "areshd.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -526,7 +376,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/allpeliculasse.js",
+      "filename": "allpeliculasse.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -542,7 +392,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/henaojara.js",
+      "filename": "henaojara.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -558,7 +408,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/plutotv.js",
+      "filename": "plutotv.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -574,7 +424,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/gnula.js",
+      "filename": "gnula.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -590,7 +440,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/katanime.js",
+      "filename": "katanime.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -606,7 +456,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/donghualife.js",
+      "filename": "donghualife.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -622,7 +472,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/pelishax.js",
+      "filename": "pelishax.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -638,7 +488,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/unlimplay.js",
+      "filename": "unlimplay.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -654,103 +504,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/pelispanda.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
-      "id": "4khdhub",
-      "name": "4KHDHub",
-      "description": "4KHDHub filtrado: solo archivos con audio en Latino o Castellano.",
-      "version": "1.0.0",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/4khdhub.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
-      "id": "hdhub4u",
-      "name": "HDHub4u",
-      "description": "HDHub4u filtrado: solo archivos con audio en Latino o Castellano.",
-      "version": "1.0.0",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/hdhub4u.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
-      "id": "uhdmovies",
-      "name": "UHDMovies",
-      "description": "UHDMovies filtrado: solo archivos con audio en Latino o Castellano.",
-      "version": "1.0.0",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/uhdmovies.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
-      "id": "showbox",
-      "name": "ShowBox",
-      "description": "ShowBox filtrado: solo archivos con audio en Latino o Castellano.",
-      "version": "1.0.0",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/showbox.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
-      "id": "vidfast",
-      "name": "VidFast",
-      "description": "VidFast filtrado: solo videos con pista de audio en Latino o Castellano.",
-      "version": "1.0.0",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/vidfast.js",
-      "enabled": true,
-      "contentLanguage": [
-        "es"
-      ]
-    },
-    {
-      "id": "vidlink",
-      "name": "VidLink",
-      "description": "VidLink filtrado: solo videos con pista de audio en Latino o Castellano.",
-      "version": "1.0.0",
-      "author": "Doyrd",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/vidlink.js",
+      "filename": "pelispanda.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -766,7 +520,7 @@
         "movie",
         "tv"
       ],
-      "filename": "providers/cinehdplus.js",
+      "filename": "cinehdplus.js",
       "enabled": true,
       "contentLanguage": [
         "es"

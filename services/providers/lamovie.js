@@ -1,6 +1,5 @@
 const axios = require('axios');
-const { cleanTitle } = require('../tmdb');
-const { rankCandidates, extractSearchQueries } = require('../matcher');
+const { searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveVoe } = require('../extractors/voe');
@@ -10,7 +9,7 @@ const { isStreamAlive, isIpLockedServer } = require('../extractors/validator');
 const BASE_URL = 'https://lamovie.org';
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
-async function searchLaMovie(query) {
+async function searchLaMovie(query, isSeries = false) {
   if (!query) return [];
   try {
     const res = await axios.get(`${BASE_URL}/wp-api/v1/search?q=${encodeURIComponent(query)}&postType=any&postsPerPage=26`, {
@@ -21,35 +20,23 @@ async function searchLaMovie(query) {
       },
       timeout: 5000
     });
-    return Array.isArray(res.data?.data?.posts) ? res.data.data.posts : [];
+    const posts = Array.isArray(res.data?.data?.posts) ? res.data.data.posts : [];
+    return posts.map(p => ({
+      ...p,
+      year: p.release_date ? parseInt(p.release_date.slice(0, 4), 10) : null,
+      href: p.slug ? (p.type === 'movies' || p.type === 'movie' ? `/pelicula/${p.slug}` : (p.type ? `/serie/${p.slug}` : (isSeries ? `/serie/${p.slug}` : `/pelicula/${p.slug}`))) : ''
+    }));
   } catch (_) {
     return [];
   }
-}
-
-function findBestMatch(posts, media, isSeries = false) {
-  if (!posts || posts.length === 0) return null;
-  const normalized = posts.map(p => ({
-    ...p,
-    year: p.release_date ? parseInt(p.release_date.slice(0, 4), 10) : null,
-    href: p.slug ? (isSeries ? `/serie/${p.slug}` : `/pelicula/${p.slug}`) : ''
-  }));
-  const ranked = rankCandidates(normalized, media, isSeries);
-  return ranked.length > 0 ? ranked[0] : null;
 }
 
 async function getLaMovieStreams(media, season = null, episode = null, config = {}) {
   const isSeries = Boolean(season && episode);
   const maxStreams = config.maxWebStreamsPerProvider || 2;
 
-  const queries = extractSearchQueries(media);
-  let posts = [];
-  for (const q of queries) {
-    posts = await searchLaMovie(q);
-    if (posts.length > 0) break;
-  }
-
-  const post = findBestMatch(posts, media, isSeries);
+  const ranked = await searchAndMatch(media, isSeries, (q) => searchLaMovie(q, isSeries));
+  const post = ranked[0];
   if (!post || !post._id) return [];
 
   let targetPostId = post._id;

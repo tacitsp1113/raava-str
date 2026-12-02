@@ -2,7 +2,7 @@
   "version": 2,
   "functions": {
     "api/index.js": {
-      "includeFiles": "pluggin-latino-main/**",
+      "includeFiles": "services/providers/**",
       "maxDuration": 15
     }
   },

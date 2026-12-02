@@ -135,10 +135,9 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
   <aside id="menu">
     <div class="marca"><img src="/logo.png" alt="TACIT STR"><b>TACIT STR</b></div>
     <button class="item activo" data-vista="inicio"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"></path><path d="M5 10v10h14V10"></path></svg></span>Inicio</button>
-    <button class="item" data-vista="fuentes"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></span>Sitios<span class="num" id="num-fuentes">8/8</span></button>
+    <button class="item" data-vista="fuentes"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></span>Sitios<span class="num" id="num-fuentes">12/12</span></button>
     <button class="item" data-vista="calidad"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M7 15V9l3 3 3-3v6M17 9v6"></path></svg></span>Calidad<span class="num" id="num-calidad">3</span></button>
     <div class="seccion-menu">Herramientas</div>
-    <button class="item" data-vista="nuvio"><span class="ico"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"></rect><path d="M11 18h2"></path></svg></span>Plugin de Nuvio</button>
     <a class="item" href="/status" target="_blank"><span class="ico"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></span>Estado Servidores</a>
     <a class="item" href="/logs" target="_blank"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></span>Logs en Vivo</a>
 
@@ -173,12 +172,12 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
           </div>
         </div>
         <div class="chips">
-          <span class="chip" data-ir="fuentes"><i></i><b id="chip-sitios">8 de 8 fuentes (⭐ Recomendadas)</b></span>
+          <span class="chip" data-ir="fuentes"><i></i><b id="chip-sitios">12 de 12 fuentes (⭐ Recomendadas)</b></span>
           <span class="chip" data-ir="calidad"><i></i><b id="chip-calidades">4K · 1080P · 720P</b></span>
           <span class="chip" data-ir="calidad"><i></i><span id="chip-muertos">Links muertos ocultos</span></span>
         </div>
         <div class="rejilla2">
-          <div class="tarjeta mini"><div><h3>Plugin de Nuvio</h3><p>¿Usas Nuvio en celular o TV? Agrega el repositorio oficial de TACIT STR.</p><button class="enlace" data-ir="nuvio">Ver instrucciones →</button></div></div>
+          <div class="tarjeta mini"><div><h3>Logs en Vivo</h3><p>Revisa en tiempo real qué fuentes encontraron streams en tus búsquedas.</p><a class="enlace" href="/logs" target="_blank">Ver logs →</a></div></div>
           <div class="tarjeta mini"><div><h3>Diagnóstico en Vivo</h3><p>Revisa qué sitios web y servidores están respondiendo activamente.</p><a class="enlace" href="/status" target="_blank">Ver diagnóstico →</a></div></div>
         </div>
       </section>
@@ -210,25 +209,6 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
           </div>
         </div>
       </section>
-
-      <!-- VISTA NUVIO -->
-      <section class="vista" id="v-nuvio">
-        <div class="encabezado"><h1>Plugin de Nuvio</h1><p>Usa TACIT STR directamente en la aplicación Nuvio en Android TV o teléfono.</p></div>
-        <div class="tarjeta">
-          <h3>Repositorio del Plugin</h3>
-          <p>Usa este enlace para agregar el plugin oficial de TACIT STR en Nuvio:</p>
-          <div class="caja-url"><code id="url-plugin">https://raw.githubusercontent.com/tacitsp1113/raava-str/main/pluggin-latino-main/manifest.json</code><button class="btn btn-rojo" id="copiar-plugin">Copiar</button></div>
-        </div>
-        <div class="tarjeta">
-          <h3>Cómo instalarlo en Nuvio</h3>
-          <ol class="pasos">
-            <li>Abre <b>Nuvio</b> en tu dispositivo.</li>
-            <li>Entra en <b>Ajustes</b> o <b>Plugins / Complementos</b>.</li>
-            <li>Selecciona <b>Agregar repositorio</b> o <b>Instalar desde URL</b>.</li>
-            <li>Pega el enlace de arriba y guarda los cambios.</li>
-          </ol>
-        </div>
-      </section>
     </div>
   </main>
 </div>
@@ -250,7 +230,7 @@ const PROVEEDORES_LISTA = [
   { id: 'hackstore', nombre: 'HackStore (Vimeos / Directo)', grupo: 'peliculas' },
   { id: 'lamovie', nombre: 'LaMovie', grupo: 'peliculas' },
   { id: 'pelisplus', nombre: 'PelisPlus', grupo: 'peliculas' },
-  { id: 'repelishd', nombre: 'RepelisHD (Dropload / Latino)', grupo: 'peliculas' },
+  { id: 'repelishd', nombre: 'RepelisHD (Ufoload / Latino)', grupo: 'peliculas' },
   { id: 'gnula', nombre: 'Gnula (StreamWish)', grupo: 'peliculas' },
   { id: 'seriesflix', nombre: 'SeriesFlix', grupo: 'peliculas' },
   { id: 'pelisgo', nombre: 'PelisGo (Latino / Cast)', grupo: 'peliculas' },
@@ -317,15 +297,19 @@ const DEFAULT_RENDER_TOP = [
   'pelispanda',
   'cinecalidad',
   'cuevana',
-  'pelishax',
+  'repelishd',
+  // 'pelishax',    // Comentado del TOP: usa StreamWish/VidHide con IP-lock en Render (reactivar con proxy Oracle)
   'allcalidad',
   'moviebox',
   'allpeliculasse',
-  'pelispedia',
-  'seriesmetro',
+  // 'pelispedia',  // Comentado del TOP: sus enlaces usan servidores pausados/IP-lock en Render (reactivar con proxy Oracle)
+  // 'seriesmetro', // Comentado del TOP: usa Fastream con IP-lock en Render (reactivar con proxy Oracle)
   'hackstore',
   'lamovie',
-  'pelisplus'
+  // 'pelisplus',   // Comentado del TOP: usa embed69 (VidHide/StreamWish con IP-lock en Render)
+  'peliculasflix',
+  'pelisgo',
+  'seriesflix'
 ];
 
 const DEFAULT_VERCEL_TOP = [
@@ -616,7 +600,6 @@ $('copiar').addEventListener('click', () => copiar(generarUrlManifest(), 'URL de
 if ($('copiar-url-directo')) {
   $('copiar-url-directo').addEventListener('click', () => copiar(generarUrlManifest(), 'URL de TACIT STR copiada ✓'));
 }
-$('copiar-plugin').addEventListener('click', () => copiar($('url-plugin').textContent, 'Enlace de Nuvio copiado ✓'));
 
 $('instalar').addEventListener('click', (e) => {
   e.preventDefault();

@@ -1,7 +1,6 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
-const { cleanTitle } = require('../tmdb');
-const { rankCandidates, extractSearchQueries } = require('../matcher');
+const { searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
 const { resolveUfoload } = require('../extractors/ufoload');
 const { isStreamAlive } = require('../extractors/validator');
@@ -9,36 +8,11 @@ const { isStreamAlive } = require('../extractors/validator');
 const BASE_URL = 'https://repelishd.legal';
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
-// Memoria caché para evitar saturar el buscador (TTL: 2 horas)
-const cache = new Map();
-const CACHE_TTL_MS = 2 * 60 * 60 * 1000;
-
-function getCached(key) {
-  const item = cache.get(key);
-  if (!item) return null;
-  if (Date.now() > item.expiresAt) {
-    cache.delete(key);
-    return null;
-  }
-  return item.data;
-}
-
-function setCached(key, data) {
-  if (cache.size > 500) {
-    const oldest = cache.keys().next().value;
-    cache.delete(oldest);
-  }
-  cache.set(key, { data, expiresAt: Date.now() + CACHE_TTL_MS });
-}
-
 /**
  * Busca títulos en RepelisHD.legal vía el buscador interno de DLE
  */
 async function searchRepelisHD(query) {
   if (!query || typeof query !== 'string') return [];
-  const cacheKey = `search_${query.toLowerCase().trim()}`;
-  const cached = getCached(cacheKey);
-  if (cached) return cached;
 
   try {
     const url = `${BASE_URL}/index.php?do=search&subaction=search&story=${encodeURIComponent(query)}`;
@@ -51,38 +25,44 @@ async function searchRepelisHD(query) {
     });
 
     const $ = cheerio.load(res.data);
-    const results = [];
-    const seen = new Set();
+    const byHref = new Map();
 
     $('a').each((_, el) => {
       const $el = $(el);
       const href = $el.attr('href') || '';
-      if (!href.includes('-repelishd') || seen.has(href)) return;
-      seen.add(href);
+      if (!href.includes('-repelishd')) return;
 
       const fullUrl = href.startsWith('http') ? href : `${BASE_URL}${href}`;
       let rawTitle = $el.attr('title') || $el.find('h2, h3, .title').text() || $el.text();
       rawTitle = rawTitle.replace(/\s+/g, ' ').trim();
 
-      // Extraer año del slug (ej. -2008-repelishd) o del texto
-      const yearMatch = href.match(/-(\d{4})-repelishd/i) || rawTitle.match(/\b(19\d\d|20\d\d)\b/);
-      const year = yearMatch ? parseInt(yearMatch[1], 10) : null;
+      // Si hay múltiples <a> al mismo enlace (ej. imagen vacía y texto con título), priorizar el que sí trae título
+      const existing = byHref.get(fullUrl);
+      if (existing && existing.rawTitle && !rawTitle) return;
+      if (existing && existing.rawTitle && rawTitle.length <= existing.rawTitle.length) return;
 
-      // Limpiar título de sufijos comunes
+      // Extraer año del slug (-YYYY-repelishd) o entre paréntesis en rawTitle
+      const parenYearMatch = rawTitle.match(/[\(\[]\s*(19\d\d|20\d\d)\s*[\)\]]/);
+      const slugYearMatch = href.match(/-(\d{4})-repelishd/i);
+      const year = parenYearMatch
+        ? parseInt(parenYearMatch[1], 10)
+        : (slugYearMatch ? parseInt(slugYearMatch[1], 10) : null);
+
+      // Limpiar solo sufijos de sitio y años entre paréntesis (sin borrar números propios del título como 2049 o 2099)
       let cleanT = rawTitle
-        .replace(/\s*\(?(?:19\d\d|20\d\d)\)?.*$/i, '')
+        .replace(/\s*[\(\[]\s*(?:19\d\d|20\d\d)\s*[\)\]].*$/i, '')
         .replace(/-?\s*repelishd.*$/i, '')
-        .replace(/\b(?:1-temporada|temporada|episodio).*$/i, '')
+        .replace(/\b(?:\d+-)?temporada.*$/i, '')
         .trim();
 
       if (!cleanT) {
         const slugMatch = href.match(/\/\d+-([a-z0-9\-]+)-repelishd/i);
         if (slugMatch) {
-          cleanT = slugMatch[1].replace(/-/g, ' ').replace(/\b\d{4}\b/, '').trim();
+          cleanT = slugMatch[1].replace(/-/g, ' ').trim();
         }
       }
 
-      results.push({
+      byHref.set(fullUrl, {
         title: cleanT,
         rawTitle,
         href: fullUrl,
@@ -91,8 +71,7 @@ async function searchRepelisHD(query) {
       });
     });
 
-    setCached(cacheKey, results);
-    return results;
+    return Array.from(byHref.values());
   } catch (err) {
     return [];
   }
@@ -308,38 +287,16 @@ async function getStreams(arg1, arg2, arg3 = null, arg4 = {}) {
   if (!media || !media.title) return [];
 
   const isSeries = Boolean(season && episode);
-  const cacheKey = `${media.imdbId || media.title}_${isSeries ? `s${season}e${episode}` : 'movie'}`;
-  const cached = getCached(cacheKey);
-  if (cached) return cached;
-
-  const queries = extractSearchQueries(media);
-  let searchResults = [];
-
-  for (const q of queries) {
-    searchResults = await searchRepelisHD(q);
-    if (searchResults.length > 0) break;
-  }
-
-  if (searchResults.length === 0) return [];
-
-  const ranked = rankCandidates(searchResults, media, isSeries);
+  const ranked = await searchAndMatch(media, isSeries, searchRepelisHD);
   if (ranked.length === 0) return [];
 
   const matched = ranked[0];
   if (!matched || !matched.href) return [];
 
-  let streams = [];
   if (isSeries) {
-    streams = await extractSeriesStreams(matched.href, season, episode);
-  } else {
-    streams = await extractMovieStreams(matched.href);
+    return await extractSeriesStreams(matched.href, season, episode);
   }
-
-  if (streams.length > 0) {
-    setCached(cacheKey, streams);
-  }
-
-  return streams;
+  return await extractMovieStreams(matched.href);
 }
 
 module.exports = {

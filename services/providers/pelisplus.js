@@ -1,7 +1,6 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
-const { cleanTitle } = require('../tmdb');
-const { rankCandidates, matchEpisode, extractSearchQueries } = require('../matcher');
+const { matchEpisode, searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
 const { resolveVoe } = require('../extractors/voe');
 const { resolveVimeos } = require('../extractors/vimeos');
@@ -49,23 +48,12 @@ async function searchPelisplus(query) {
   }
 }
 
-function findBestMatch(results, media, isSeries = false) {
-  const ranked = rankCandidates(results, media, isSeries);
-  return ranked.length > 0 ? ranked[0] : null;
-}
-
 async function getPelisplusStreams(media, season = null, episode = null, config = {}) {
   const maxStreams = config.maxWebStreamsPerProvider || 2;
   const isSeries = Boolean(season && episode);
 
-  const queries = extractSearchQueries(media);
-  let searchResults = [];
-  for (const q of queries) {
-    searchResults = await searchPelisplus(q);
-    if (searchResults.length > 0) break;
-  }
-
-  const matched = findBestMatch(searchResults, media, isSeries);
+  const ranked = await searchAndMatch(media, isSeries, searchPelisplus);
+  const matched = ranked[0];
   if (!matched || !matched.href) return [];
 
   let targetUrl = matched.href;
@@ -84,8 +72,11 @@ async function getPelisplusStreams(media, season = null, episode = null, config 
         }
       });
 
-      if (epHref) targetUrl = epHref;
-    } catch (_) {}
+      if (!epHref) return [];
+      targetUrl = epHref;
+    } catch (_) {
+      return [];
+    }
   }
 
   try {

@@ -1,7 +1,6 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
-const { cleanTitle } = require('../tmdb');
-const { rankCandidates, extractSearchQueries } = require('../matcher');
+const { searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
 const { resolveVoe } = require('../extractors/voe');
 const { resolveVimeos } = require('../extractors/vimeos');
@@ -59,24 +58,13 @@ async function searchTioanime(query) {
   }
 }
 
-function findBestMatch(results, media, isSeries = true) {
-  const ranked = rankCandidates(results, media, isSeries);
-  return ranked.length > 0 ? ranked[0] : null;
-}
-
 async function getTioanimeStreams(media, season = null, episode = null, config = {}) {
   const maxStreams = config.maxWebStreamsPerProvider || 2;
   const isSeries = Boolean(season && episode);
   const epNum = episode ? parseInt(episode, 10) : 1;
 
-  const queries = extractSearchQueries(media);
-  let results = [];
-  for (const q of queries) {
-    results = await searchTioanime(q);
-    if (results.length > 0) break;
-  }
-
-  const matched = findBestMatch(results, media, isSeries);
+  const ranked = await searchAndMatch(media, isSeries, searchTioanime);
+  const matched = ranked[0];
   if (!matched || !matched.href) return [];
 
   // In Tioanime anime urls look like: https://tioanime.com/anime/shingeki-no-kyojin

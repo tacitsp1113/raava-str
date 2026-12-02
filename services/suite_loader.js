@@ -9,34 +9,47 @@ const loadedModules = new Map();
 
 // Registro estático para forzar a bundlers serverless (Vercel @vercel/nft) a incluir los raspadores
 const STATIC_PROVIDERS = {
-  latanime: () => require('../pluggin-latino-main/providers/latanime'),
-  katanime: () => require('../pluggin-latino-main/providers/katanime'),
-  animejl: () => require('../pluggin-latino-main/providers/animejl'),
-  monoschinos: () => require('../pluggin-latino-main/providers/monoschinos'),
-  henaojara: () => require('../pluggin-latino-main/providers/henaojara'),
-  animeav1: () => require('../pluggin-latino-main/providers/animeav1'),
-  lacartoons: () => require('../pluggin-latino-main/providers/lacartoons'),
-  doramasyt: () => require('../pluggin-latino-main/providers/doramasyt'),
-  doramasflix: () => require('../pluggin-latino-main/providers/doramasflix'),
-  mundodonghua: () => require('../pluggin-latino-main/providers/mundodonghua'),
-  moviebox: () => require('../pluggin-latino-main/providers/moviebox'),
-  pelispanda: () => require('../pluggin-latino-main/providers/pelispanda'),
-  pelishax: () => require('../pluggin-latino-main/providers/pelishax'),
-  allcalidad: () => require('../pluggin-latino-main/providers/allcalidad'),
-  pelispedia: () => require('../pluggin-latino-main/providers/pelispedia'),
-  seriesmetro: () => require('../pluggin-latino-main/providers/seriesmetro'),
-  jkanime: () => require('../pluggin-latino-main/providers/jkanime'),
-  tioanime: () => require('../pluggin-latino-main/providers/tioanime'),
-  reydonghua: () => require('../pluggin-latino-main/providers/reydonghua'),
-  donghualife: () => require('../pluggin-latino-main/providers/donghualife')
+  latanime: () => require('./providers/latanime'),
+  katanime: () => require('./providers/katanime'),
+  animejl: () => require('./providers/animejl'),
+  monoschinos: () => require('./providers/monoschinos'),
+  henaojara: () => require('./providers/henaojara'),
+  animeav1: () => require('./providers/animeav1'),
+  doramasyt: () => require('./providers/doramasyt'),
+  doramasflix: () => require('./providers/doramasflix'),
+  mundodonghua: () => require('./providers/mundodonghua'),
+  moviebox: () => require('./providers/moviebox'),
+  pelispanda: () => require('./providers/pelispanda'),
+  pelishax: () => require('./providers/pelishax'),
+  allcalidad: () => require('./providers/allcalidad'),
+  allpeliculasse: () => require('./providers/allpeliculasse'),
+  pelispedia: () => require('./providers/pelispedia'),
+  seriesmetro: () => require('./providers/seriesmetro'),
+  jkanime: () => require('./providers/jkanime'),
+  reydonghua: () => require('./providers/reydonghua'),
+  donghualife: () => require('./providers/donghualife'),
+  peliserieshoy: () => require('./providers/peliserieshoy'),
+  pelisgo: () => require('./providers/pelisgo'),
+  tioplus: () => require('./providers/tioplus'),
+  entrepeliculasyseries: () => require('./providers/entrepeliculasyseries'),
+  peliculasflix: () => require('./providers/peliculasflix'),
+  rcn: () => require('./providers/rcn'),
+  vitaminagg: () => require('./providers/vitaminagg'),
+  vimeus: () => require('./providers/vimeus'),
+  homecine: () => require('./providers/homecine'),
+  areshd: () => require('./providers/areshd'),
+  plutotv: () => require('./providers/plutotv'),
+  gnula: () => require('./providers/gnula'),
+  unlimplay: () => require('./providers/unlimplay'),
+  cinehdplus: () => require('./providers/cinehdplus')
 };
 
 function getManifest() {
   if (!manifestData) {
     try {
-      manifestData = require('../pluggin-latino-main/manifest.json');
+      manifestData = require('./providers/manifest.json');
     } catch (_) {
-      const manifestPath = path.join(__dirname, '..', 'pluggin-latino-main', 'manifest.json');
+      const manifestPath = path.join(__dirname, 'providers', 'manifest.json');
       if (fs.existsSync(manifestPath)) {
         manifestData = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
       } else {
@@ -65,7 +78,8 @@ function getProviderModule(scraper) {
 
   // 2. Carga dinámica de respaldo
   try {
-    const fullPath = path.join(__dirname, '..', 'pluggin-latino-main', scraper.filename);
+    const fileName = path.basename(scraper.filename || `${scraper.id}.js`);
+    const fullPath = path.join(__dirname, 'providers', fileName);
     if (fs.existsSync(fullPath)) {
       const mod = require(fullPath);
       loadedModules.set(scraper.id, mod);
@@ -108,12 +122,21 @@ function formatTacitTitle(item, provName) {
 }
 
 async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, timeoutMs = 9500) {
+  const label = scraper.name || scraper.id;
   const mod = getProviderModule(scraper);
-  if (!mod || typeof mod.getStreams !== 'function') return [];
+  if (!mod || typeof mod.getStreams !== 'function') {
+    addLog('warn', label, 'Módulo no disponible');
+    return [];
+  }
   const t0 = Date.now();
 
   return new Promise((resolve) => {
+    let settled = false;
     const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        addLog('warn', label, `Sin resultados (timeout ${timeoutMs}ms)`);
+      }
       resolve([]);
     }, timeoutMs);
 
@@ -123,9 +146,15 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
     mod.getStreams(tmdbId, mediaType, sNum, eNum)
       .then((rawStreams) => {
         clearTimeout(timer);
-        if (!Array.isArray(rawStreams)) return resolve([]);
+        if (settled) return;
+        settled = true;
+        if (!Array.isArray(rawStreams)) {
+          addLog('warn', label, `Sin resultados en ${Date.now() - t0}ms`);
+          return resolve([]);
+        }
 
         const mapped = [];
+        let pausedSkipped = 0;
         for (const s of rawStreams) {
           if (!s || !s.url) continue;
           if (s.infoHash || s.url.startsWith('magnet:')) continue; // 100% libre de Torrents
@@ -146,7 +175,10 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
           // Con proxy HLS re-streamer en Oracle Cloud (10 TB gratis), descomentar para reactivar.
           // ========================================================
           const SERVIDORES_PAUSADOS = ['streamwish', 'vidhide', 'fastream', 'dropload', 'dropcdn'];
-          if (SERVIDORES_PAUSADOS.some(p => urlLower.includes(p))) continue;
+          if (SERVIDORES_PAUSADOS.some(p => urlLower.includes(p))) {
+            pausedSkipped++;
+            continue;
+          }
 
           const qKey = normalizeQuality(s.quality);
           const srv = extractServer(s.name || s.title);
@@ -172,15 +204,19 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
         }
         const elapsed = Date.now() - t0;
         if (mapped.length > 0) {
-          addLog('success', scraper.name || scraper.id, `Encontrados ${mapped.length} streams en ${elapsed}ms`, mapped.map(x => ({ server: x.server, quality: x.qualityKey })));
+          addLog('success', label, `Encontrados ${mapped.length} streams en ${elapsed}ms`, mapped.map(x => ({ server: x.server, quality: x.qualityKey })));
+        } else if (pausedSkipped > 0) {
+          addLog('warn', label, `Sin resultados (${pausedSkipped} enlaces en servidores pausados/IP-lock) en ${elapsed}ms`);
         } else {
-          addLog('warn', scraper.name || scraper.id, `Sin resultados en ${elapsed}ms`);
+          addLog('warn', label, `Sin resultados en ${elapsed}ms`);
         }
         resolve(mapped);
       })
       .catch((err) => {
         clearTimeout(timer);
-        addLog('error', scraper.name || scraper.id, `Error: ${err.message}`);
+        if (settled) return;
+        settled = true;
+        addLog('error', label, `Error: ${err.message}`);
         resolve([]);
       });
   });

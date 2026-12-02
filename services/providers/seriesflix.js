@@ -1,7 +1,6 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
-const { cleanTitle } = require('../tmdb');
-const { rankCandidates, matchEpisode, extractSearchQueries } = require('../matcher');
+const { matchEpisode, searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
 const { resolveVoe } = require('../extractors/voe');
 const { resolveVimeos } = require('../extractors/vimeos');
@@ -74,21 +73,20 @@ async function searchSeries(base, query) {
     const linkEl = $(el).find('h2.Title a, a').first();
     const href = linkEl.attr('href');
     const title = $(el).find('h2.Title, .title').first().text().trim() || linkEl.text().trim();
+    const yearText = $(el).find('.Year, .Date, span').text();
+    const yearMatch = yearText.match(/\b(19\d\d|20\d\d)\b/);
+    const year = yearMatch ? parseInt(yearMatch[1], 10) : null;
     if (href && title && (href.includes('/serie/') || href.includes('/series/'))) {
       results.push({
         title,
-        href: href.startsWith('http') ? href : `${base}${href}`
+        href: href.startsWith('http') ? href : `${base}${href}`,
+        year
       });
     }
   });
 
   if (results.length > 0) setCached(cacheKey, results);
   return results;
-}
-
-function findBestMatch(results, media) {
-  const ranked = rankCandidates(results, media, true);
-  return ranked.length > 0 ? ranked[0] : null;
 }
 
 async function findEpisodeUrl(base, seriesUrl, season, episode) {
@@ -215,17 +213,11 @@ function getServerTier(url) {
 async function getSeriesFlixStreams(media, season = null, episode = null, config = {}) {
   if (!season || !episode) return [];
   const maxStreams = config.maxWebStreamsPerProvider || 2;
-  const queries = extractSearchQueries(media);
 
   for (const base of BASES) {
     try {
-      let results = [];
-      for (const q of queries) {
-        results = await searchSeries(base, q);
-        if (results.length > 0) break;
-      }
-
-      const match = findBestMatch(results, media);
+      const ranked = await searchAndMatch(media, true, (q) => searchSeries(base, q));
+      const match = ranked[0];
       if (!match || !match.href) continue;
 
       const epData = await findEpisodeUrl(base, match.href, season, episode);

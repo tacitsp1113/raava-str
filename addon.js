@@ -19,13 +19,16 @@ const DEFAULT_RENDER_TOP = [
   'cuevana',
   'repelishd',
   'hackstore',
-  'pelisplus',
+  // 'pelisplus',   // Comentado del TOP: usa embed69 (VidHide/StreamWish con IP-lock en Render; útil en Oracle o plugin local Nuvio)
   'allcalidad',
   'moviebox',
   'allpeliculasse',
-  'pelispedia',
-  'seriesmetro',
-  'lamovie'
+  // 'pelispedia',  // Comentado del TOP: sus enlaces usan servidores pausados/IP-lock en Render (reactivar con proxy Oracle)
+  // 'seriesmetro', // Comentado del TOP: usa Fastream con IP-lock en Render (reactivar con proxy Oracle)
+  'lamovie',
+  'peliculasflix',
+  'pelisgo',
+  'seriesflix'
 ];
 
 const DEFAULT_VERCEL_TOP = [
@@ -271,6 +274,46 @@ function taskWithTimeout(taskPromise, ms = 12000) {
   ]);
 }
 
+function runNativeTask(label, media, isSeries, season, episode, fetcher, timeoutMs = 12000) {
+  let finished = false;
+  const t0 = Date.now();
+  const suffix = isSeries ? `(T${season}E${episode})` : '';
+  addLog('info', label, `Buscando "${media.title}" ${suffix}...`);
+
+  const work = Promise.resolve()
+    .then(() => fetcher())
+    .then((s) => {
+      if (finished) return [];
+      finished = true;
+      const list = Array.isArray(s) ? s : [];
+      const elapsed = Date.now() - t0;
+      if (list.length > 0) {
+        addLog('success', label, `Encontrados ${list.length} streams en ${elapsed}ms`, list.map(x => ({ server: x.server || 'Directo', quality: x.qualityKey || '1080p' })));
+      } else {
+        addLog('warn', label, `Sin resultados en ${elapsed}ms`);
+      }
+      return list;
+    })
+    .catch((e) => {
+      if (finished) return [];
+      finished = true;
+      addLog('error', label, `Error: ${e.message}`);
+      return [];
+    });
+
+  const timeout = new Promise((resolve) => {
+    setTimeout(() => {
+      if (!finished) {
+        finished = true;
+        addLog('warn', label, `Sin resultados (timeout ${timeoutMs}ms)`);
+      }
+      resolve([]);
+    }, timeoutMs);
+  });
+
+  return Promise.race([work, timeout]);
+}
+
 /**
  * Genera las tareas de consulta para proveedores web externos
  */
@@ -283,198 +326,32 @@ function buildWebTasks(media, season, episode, isSeries, isAnime, config) {
   const shouldRun = (prov) => Array.isArray(activeProviders) && activeProviders.includes(prov);
   const TASK_TIMEOUT = 12000;
 
-  // 1. CineCalidad (Películas y Series - Directo Vimeos)
   if (shouldRun('cinecalidad')) {
-    providerTasks.push(
-      taskWithTimeout(
-        (async () => {
-          const t0 = Date.now();
-          addLog('info', 'CineCalidad', `Buscando "${media.title}" ${isSeries ? `(T${season}E${episode})` : ''}...`);
-          const s = await getCinecalidadStreams(media, season, episode, config);
-          const elapsed = Date.now() - t0;
-          if (s.length > 0) {
-            addLog('success', 'CineCalidad', `Encontrados ${s.length} streams en ${elapsed}ms`, s.map(x => ({ server: x.server, quality: x.qualityKey })));
-          } else {
-            addLog('warn', 'CineCalidad', `Sin resultados en ${elapsed}ms`);
-          }
-          return s;
-        })().catch(e => {
-          addLog('error', 'CineCalidad', `Error: ${e.message}`);
-          return [];
-        }),
-        TASK_TIMEOUT
-      )
-    );
+    providerTasks.push(runNativeTask('CineCalidad', media, isSeries, season, episode, () => getCinecalidadStreams(media, season, episode, config), TASK_TIMEOUT));
   }
-
-  // 2. Cuevana (Películas y Series - Directo Vimeos)
   if (shouldRun('cuevana')) {
-    providerTasks.push(
-      taskWithTimeout(
-        (async () => {
-          const t0 = Date.now();
-          addLog('info', 'Cuevana', `Buscando "${media.title}" ${isSeries ? `(T${season}E${episode})` : ''}...`);
-          const s = await getCuevanaStreams(media, season, episode, config);
-          const elapsed = Date.now() - t0;
-          if (s.length > 0) {
-            addLog('success', 'Cuevana', `Encontrados ${s.length} streams en ${elapsed}ms`, s.map(x => ({ server: x.server, quality: x.qualityKey })));
-          } else {
-            addLog('warn', 'Cuevana', `Sin resultados en ${elapsed}ms`);
-          }
-          return s;
-        })().catch(e => {
-          addLog('error', 'Cuevana', `Error: ${e.message}`);
-          return [];
-        }),
-        TASK_TIMEOUT
-      )
-    );
+    providerTasks.push(runNativeTask('Cuevana', media, isSeries, season, episode, () => getCuevanaStreams(media, season, episode, config), TASK_TIMEOUT));
   }
-
-  // 3. SeriesFlix (Series - Directo VOE)
   if (isSeries && shouldRun('seriesflix')) {
-    providerTasks.push(
-      taskWithTimeout(
-        (async () => {
-          const t0 = Date.now();
-          addLog('info', 'SeriesFlix', `Buscando "${media.title}" (T${season}E${episode})...`);
-          const s = await getSeriesFlixStreams(media, season, episode, config);
-          const elapsed = Date.now() - t0;
-          if (s.length > 0) {
-            addLog('success', 'SeriesFlix', `Encontrados ${s.length} streams en ${elapsed}ms`, s.map(x => ({ server: x.server, quality: x.qualityKey })));
-          } else {
-            addLog('warn', 'SeriesFlix', `Sin resultados en ${elapsed}ms`);
-          }
-          return s;
-        })().catch(e => {
-          addLog('error', 'SeriesFlix', `Error: ${e.message}`);
-          return [];
-        }),
-        TASK_TIMEOUT
-      )
-    );
+    providerTasks.push(runNativeTask('SeriesFlix', media, isSeries, season, episode, () => getSeriesFlixStreams(media, season, episode, config), TASK_TIMEOUT));
   }
-
-  // 4. Hackstore (Películas y Series - Directo Vimeos)
   if (shouldRun('hackstore')) {
-    providerTasks.push(
-      taskWithTimeout(
-        (async () => {
-          const t0 = Date.now();
-          addLog('info', 'Hackstore', `Buscando "${media.title}" ${isSeries ? `(T${season}E${episode})` : ''}...`);
-          const s = await getHackstoreStreams(media, season, episode, config);
-          const elapsed = Date.now() - t0;
-          if (s.length > 0) {
-            addLog('success', 'Hackstore', `Encontrados ${s.length} streams en ${elapsed}ms`, s.map(x => ({ server: x.server, quality: x.qualityKey })));
-          } else {
-            addLog('warn', 'Hackstore', `Sin resultados en ${elapsed}ms`);
-          }
-          return s;
-        })().catch(e => {
-          addLog('error', 'Hackstore', `Error: ${e.message}`);
-          return [];
-        }),
-        TASK_TIMEOUT
-      )
-    );
+    providerTasks.push(runNativeTask('Hackstore', media, isSeries, season, episode, () => getHackstoreStreams(media, season, episode, config), TASK_TIMEOUT));
   }
-
-  // 5. PelisPlus (Películas y Series - Directo)
   if (shouldRun('pelisplus')) {
-    providerTasks.push(
-      taskWithTimeout(
-        (async () => {
-          const t0 = Date.now();
-          addLog('info', 'PelisPlus', `Buscando "${media.title}" ${isSeries ? `(T${season}E${episode})` : ''}...`);
-          const s = await getPelisplusStreams(media, season, episode, config);
-          const elapsed = Date.now() - t0;
-          if (s.length > 0) {
-            addLog('success', 'PelisPlus', `Encontrados ${s.length} streams en ${elapsed}ms`, s.map(x => ({ server: x.server, quality: x.qualityKey })));
-          } else {
-            addLog('warn', 'PelisPlus', `Sin resultados en ${elapsed}ms`);
-          }
-          return s;
-        })().catch(e => {
-          addLog('error', 'PelisPlus', `Error: ${e.message}`);
-          return [];
-        }),
-        TASK_TIMEOUT
-      )
-    );
+    providerTasks.push(runNativeTask('PelisPlus', media, isSeries, season, episode, () => getPelisplusStreams(media, season, episode, config), TASK_TIMEOUT));
   }
-
-  // 6. TioAnime (Para contenido de Anime)
   if (shouldRun('tioanime')) {
-    providerTasks.push(
-      taskWithTimeout(
-        (async () => {
-          const t0 = Date.now();
-          addLog('info', 'TioAnime', `Buscando "${media.title}" (E${episode || 1})...`);
-          const s = await getTioanimeStreams(media, season, episode, config);
-          const elapsed = Date.now() - t0;
-          if (s.length > 0) {
-            addLog('success', 'TioAnime', `Encontrados ${s.length} streams en ${elapsed}ms`, s.map(x => ({ server: x.server, quality: x.qualityKey })));
-          } else {
-            addLog('warn', 'TioAnime', `Sin resultados en ${elapsed}ms`);
-          }
-          return s;
-        })().catch(e => {
-          addLog('error', 'TioAnime', `Error: ${e.message}`);
-          return [];
-        }),
-        TASK_TIMEOUT
-      )
-    );
+    providerTasks.push(runNativeTask('TioAnime', media, isSeries, season, episode || 1, () => getTioanimeStreams(media, season, episode, config), TASK_TIMEOUT));
   }
-
-  // 7. LaMovie (Respaldo opcional)
   if (shouldRun('lamovie')) {
-    providerTasks.push(
-      taskWithTimeout(
-        (async () => {
-          const s = await getLaMovieStreams(media, season, episode, config);
-          return s;
-        })().catch(() => []),
-        TASK_TIMEOUT
-      )
-    );
+    providerTasks.push(runNativeTask('LaMovie', media, isSeries, season, episode, () => getLaMovieStreams(media, season, episode, config), TASK_TIMEOUT));
   }
-
-  // 8. RepelisHD (RepelisHD.legal - Ufoload Directo)
   if (shouldRun('repelishd')) {
-    providerTasks.push(
-      taskWithTimeout(
-        (async () => {
-          const t0 = Date.now();
-          addLog('info', 'RepelisHD', `Buscando "${media.title}" ${isSeries ? `(T${season}E${episode})` : ''}...`);
-          const s = await getRepelisHDStreams(media, season, episode, config);
-          const elapsed = Date.now() - t0;
-          if (s.length > 0) {
-            addLog('success', 'RepelisHD', `Encontrados ${s.length} streams en ${elapsed}ms`, s.map(x => ({ server: x.server || 'Ufoload', quality: x.qualityKey || '1080p' })));
-          } else {
-            addLog('warn', 'RepelisHD', `Sin resultados en ${elapsed}ms`);
-          }
-          return s;
-        })().catch(e => {
-          addLog('error', 'RepelisHD', `Error: ${e.message}`);
-          return [];
-        }),
-        TASK_TIMEOUT
-      )
-    );
+    providerTasks.push(runNativeTask('RepelisHD', media, isSeries, season, episode, () => getRepelisHDStreams(media, season, episode, config), TASK_TIMEOUT));
   }
-
-  // 9. LACartoons (Respaldo para series animadas)
   if (isSeries && shouldRun('lacartoons')) {
-    providerTasks.push(
-      taskWithTimeout(
-        (async () => {
-          const s = await getLACartoonsStreams(media, season, episode, config);
-          return s;
-        })().catch(() => []),
-        TASK_TIMEOUT
-      )
-    );
+    providerTasks.push(runNativeTask('LACartoons', media, isSeries, season, episode, () => getLACartoonsStreams(media, season, episode, config), TASK_TIMEOUT));
   }
 
   return providerTasks;

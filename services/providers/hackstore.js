@@ -1,6 +1,5 @@
 const axios = require('axios');
-const { cleanTitle } = require('../tmdb');
-const { rankCandidates } = require('../matcher');
+const { rankCandidates, searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveVoe } = require('../extractors/voe');
@@ -36,35 +35,17 @@ function setCached(key, data) {
   apiCache.set(key, { data, expiresAt: Date.now() + CACHE_TTL_MS });
 }
 
-async function searchPosts(media, postType = 'movies') {
-  const title = media.title || '';
-  const clean = media.cleanTitle || cleanTitle(title);
-  const cacheKey = `search_${postType}_${clean}`;
+async function searchPostsByQuery(query, postType = 'movies') {
+  if (!query) return [];
+  const cacheKey = `search_${postType}_${query.toLowerCase().trim()}`;
   const cached = getCached(cacheKey);
   if (cached) return cached;
 
   try {
-    // 1. Probar con título limpio completo
-    let query = encodeURIComponent(clean);
-    let url = `${API_BASE}/search?post_type=${postType}&query=${query}`;
-    let res = await axios.get(url, { headers: HEADERS, timeout: 5000 });
-    let raw = res.data?.data;
-    let items = (raw && Array.isArray(raw.posts)) ? raw.posts : (Array.isArray(raw) ? raw : []);
-
-    // 2. Si la API de Hackstore devolvió posts que no tienen la palabra clave, reintentar con la palabra principal (ej. Avatar)
-    const keyword = (title.split(':')[0] || title.split(' ')[0] || '').trim();
-    const cleanKeyword = cleanTitle(keyword);
-    if (cleanKeyword && (items.length === 0 || items.every(p => !cleanTitle(p.title || '').includes(cleanKeyword)))) {
-      const simpleQuery = encodeURIComponent(keyword);
-      const simpleUrl = `${API_BASE}/search?post_type=${postType}&query=${simpleQuery}`;
-      const simpleRes = await axios.get(simpleUrl, { headers: HEADERS, timeout: 5000 });
-      const simpleRaw = simpleRes.data?.data;
-      const simpleItems = (simpleRaw && Array.isArray(simpleRaw.posts)) ? simpleRaw.posts : (Array.isArray(simpleRaw) ? simpleRaw : []);
-      if (simpleItems.length > 0) {
-        items = simpleItems;
-      }
-    }
-
+    const url = `${API_BASE}/search?post_type=${postType}&query=${encodeURIComponent(query)}`;
+    const res = await axios.get(url, { headers: HEADERS, timeout: 5000 });
+    const raw = res.data?.data;
+    const items = (raw && Array.isArray(raw.posts)) ? raw.posts : (Array.isArray(raw) ? raw : []);
     const result = Array.isArray(items) ? items : [];
     setCached(cacheKey, result);
     return result;
@@ -111,11 +92,6 @@ async function getEpisodes(showId) {
   }
 }
 
-function findBestMatch(posts, media, isSeries = false) {
-  const ranked = rankCandidates(posts, media, isSeries);
-  return ranked.length > 0 ? ranked[0] : null;
-}
-
 async function resolveDirectPlayer(player, media = null, season = null, episode = null) {
   if (!player || !player.url) return null;
 
@@ -151,31 +127,87 @@ async function resolveDirectPlayer(player, media = null, season = null, episode 
   });
 }
 
+function toSlug(str) {
+  if (!str || typeof str !== 'string') return '';
+  return str
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+async function resolveByDirectSlug(media, isSeries, season, episode) {
+  const bases = [...new Set([toSlug(media.title), toSlug(media.originalTitle)].filter(Boolean))];
+  if (bases.length === 0) return null;
+
+  const slugs = [];
+  for (const base of bases) {
+    if (isSeries) {
+      const cleanBase = media.year ? base.replace(new RegExp(`-${media.year}$`), '') : base;
+      slugs.push(`${cleanBase}-temporada-${season}-episodio-${episode}`);
+    } else {
+      if (media.year && !base.endsWith(`-${media.year}`)) {
+        slugs.push(`${base}-${media.year}`);
+      }
+      slugs.push(base);
+    }
+  }
+
+  for (const postName of [...new Set(slugs)].slice(0, 3)) {
+    try {
+      const postType = isSeries ? 'episodes' : 'movies';
+      const url = `${API_BASE}/single?post_name=${encodeURIComponent(postName)}&post_type=${postType}`;
+      const res = await axios.get(url, { headers: HEADERS, timeout: 4500 });
+      const data = res.data?.data;
+      if (!data || res.data?.error) continue;
+
+      if (isSeries) {
+        const epId = data.episode?._id || data._id;
+        if (epId) return epId;
+      } else if (data._id) {
+        const validated = rankCandidates([data], media, false);
+        if (validated.length > 0) return data._id;
+      }
+    } catch (_) {}
+  }
+
+  return null;
+}
+
 async function getHackstoreStreams(media, season = null, episode = null, config = {}) {
   const isSeries = Boolean(season && episode);
-  let posts = [];
 
   try {
-    if (isSeries) {
-      const tvPosts = await searchPosts(media, 'tvshows');
-      const animePosts = await searchPosts(media, 'animes');
-      posts = [...tvPosts, ...animePosts];
-    } else {
-      posts = await searchPosts(media, 'movies');
+    let targetId = null;
+    const ranked = await searchAndMatch(media, isSeries, async (q) => {
+      if (isSeries) {
+        const [tvPosts, animePosts] = await Promise.all([
+          searchPostsByQuery(q, 'tvshows'),
+          searchPostsByQuery(q, 'animes')
+        ]);
+        return [...tvPosts, ...animePosts];
+      }
+      return await searchPostsByQuery(q, 'movies');
+    });
+
+    const matched = ranked[0];
+    if (matched && matched._id) {
+      targetId = matched._id;
+      if (isSeries) {
+        const episodes = await getEpisodes(matched._id);
+        const matchedEp = episodes.find(
+          (e) => parseInt(e.season_number, 10) === parseInt(season, 10) && parseInt(e.episode_number, 10) === parseInt(episode, 10)
+        );
+        targetId = matchedEp?._id || null;
+      }
     }
 
-    const matched = findBestMatch(posts, media, isSeries);
-    if (!matched || !matched._id) return [];
-
-    let targetId = matched._id;
-    if (isSeries) {
-      const episodes = await getEpisodes(matched._id);
-      const matchedEp = episodes.find(
-        (e) => parseInt(e.season_number, 10) === parseInt(season, 10) && parseInt(e.episode_number, 10) === parseInt(episode, 10)
-      );
-      if (!matchedEp || !matchedEp._id) return [];
-      targetId = matchedEp._id;
+    // Respaldo por slug directo cuando el buscador de Hackstore devuelve vacío o irrelevante
+    if (!targetId) {
+      targetId = await resolveByDirectSlug(media, isSeries, season, episode);
     }
+    if (!targetId) return [];
 
     const players = await getPlayers(targetId);
     if (!Array.isArray(players) || players.length === 0) return [];

@@ -1,6 +1,5 @@
 const axios = require('axios');
-const { cleanTitle } = require('../tmdb');
-const { rankCandidates, extractSearchQueries } = require('../matcher');
+const { searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
 const { resolveVoe } = require('../extractors/voe');
 const { resolveVimeos } = require('../extractors/vimeos');
@@ -30,20 +29,17 @@ async function searchCuevana(query, baseUrl = DOMAINS[0]) {
       headers: { 'User-Agent': USER_AGENT, 'Referer': `${baseUrl}/` },
       timeout: 6000
     });
-    return Array.isArray(res.data?.data) ? res.data.data : [];
+    const items = Array.isArray(res.data?.data) ? res.data.data : [];
+    return items.map(it => ({
+      ...it,
+      original_title: it.info?.original_title || null,
+      release: it.info?.release || null,
+      type: it.info?.type || null,
+      href: it.link
+    }));
   } catch (err) {
     return [];
   }
-}
-
-function findBestMatch(items, media, isSeries = false) {
-  const normalized = items.map(it => ({
-    ...it,
-    year: it.info?.year ? parseInt(it.info.year, 10) : null,
-    href: it.link
-  }));
-  const ranked = rankCandidates(normalized, media, isSeries);
-  return ranked.length > 0 ? ranked[0] : null;
 }
 
 async function resolveEmbedUrl(embedUrl, lang, baseUrl, media = null, season = null, episode = null) {
@@ -107,46 +103,45 @@ async function resolveEmbedUrl(embedUrl, lang, baseUrl, media = null, season = n
 async function getCuevanaStreams(media, season = null, episode = null, config = {}) {
   const maxStreams = config.maxWebStreamsPerProvider || 2;
   const isSeries = Boolean(season && episode);
-  const baseUrl = DOMAINS[0];
 
-  const queries = extractSearchQueries(media);
-  let items = [];
-  for (const q of queries) {
-    items = await searchCuevana(q, baseUrl);
-    if (items.length > 0) break;
+  for (const baseUrl of DOMAINS) {
+    const ranked = await searchAndMatch(media, isSeries, (q) => searchCuevana(q, baseUrl));
+    const matched = ranked[0];
+    if (!matched || !matched.link) continue;
+
+    const idMatch = matched.link.match(/(?:peliculas|series)-online\/(\d+)/i) || matched.link.match(/\/(\d+)/);
+    if (!idMatch) continue;
+    const pid = idMatch[1];
+
+    let playerEndpoint = `${baseUrl}/wp-json/cuevana/v1/player/${pid}`;
+    if (isSeries) {
+      playerEndpoint = `${baseUrl}/wp-json/cuevana/v1/episode/${pid}/${season}/${episode}`;
+    }
+
+    try {
+      const res = await axios.get(playerEndpoint, {
+        headers: { 'User-Agent': USER_AGENT, 'Referer': `${baseUrl}/` },
+        timeout: 6000
+      });
+
+      const embeds = Array.isArray(res.data?.data?.embeds) ? res.data.data.embeds : [];
+      if (embeds.length === 0) continue;
+
+      const streamPromises = embeds.slice(0, 4).map(e => {
+        const lang = /latin/i.test(e.audio || '') ? 'Latino' : (e.audio || 'Latino');
+        return resolveEmbedUrl(e.url, lang, baseUrl, media, season, episode);
+      });
+
+      const streams = (await Promise.all(streamPromises)).filter(Boolean);
+      if (streams.length > 0) {
+        return streams.slice(0, maxStreams);
+      }
+    } catch (err) {
+      continue;
+    }
   }
 
-  const matched = findBestMatch(items, media, isSeries);
-  if (!matched || !matched.link) return [];
-
-  const idMatch = matched.link.match(/(?:peliculas|series)-online\/(\d+)/i) || matched.link.match(/\/(\d+)/);
-  if (!idMatch) return [];
-  const pid = idMatch[1];
-
-  let playerEndpoint = `${baseUrl}/wp-json/cuevana/v1/player/${pid}`;
-  if (isSeries) {
-    playerEndpoint = `${baseUrl}/wp-json/cuevana/v1/episode/${pid}/${season}/${episode}`;
-  }
-
-  try {
-    const res = await axios.get(playerEndpoint, {
-      headers: { 'User-Agent': USER_AGENT, 'Referer': `${baseUrl}/` },
-      timeout: 6000
-    });
-
-    const embeds = Array.isArray(res.data?.data?.embeds) ? res.data.data.embeds : [];
-    if (embeds.length === 0) return [];
-
-    const streamPromises = embeds.slice(0, 4).map(e => {
-      const lang = /latin/i.test(e.audio || '') ? 'Latino' : (e.audio || 'Latino');
-      return resolveEmbedUrl(e.url, lang, baseUrl, media, season, episode);
-    });
-
-    const streams = (await Promise.all(streamPromises)).filter(Boolean);
-    return streams.slice(0, maxStreams);
-  } catch (err) {
-    return [];
-  }
+  return [];
 }
 
 module.exports = {

@@ -1,7 +1,6 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
-const { cleanTitle } = require('../tmdb');
-const { rankCandidates, matchEpisode, extractSearchQueries } = require('../matcher');
+const { matchEpisode, rankCandidates, searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveVoe } = require('../extractors/voe');
@@ -10,28 +9,6 @@ const { isStreamAlive, isIpLockedServer } = require('../extractors/validator');
 
 const BASES = ['https://www.cinecalidad.am', 'https://cinecalidad.ro'];
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
-
-// In-memory cache con TTL de 15 minutos
-const ccCache = new Map();
-const CACHE_TTL_MS = 15 * 60 * 1000;
-
-function getCached(key) {
-  const item = ccCache.get(key);
-  if (!item) return null;
-  if (Date.now() > item.expiresAt) {
-    ccCache.delete(key);
-    return null;
-  }
-  return item.data;
-}
-
-function setCached(key, data) {
-  if (ccCache.size > 500) {
-    const oldest = ccCache.keys().next().value;
-    ccCache.delete(oldest);
-  }
-  ccCache.set(key, { data, expiresAt: Date.now() + CACHE_TTL_MS });
-}
 
 function fixHostsLinks(url) {
   if (!url) return '';
@@ -48,9 +25,6 @@ function fixHostsLinks(url) {
 
 async function searchCinecalidad(base, query) {
   if (!query) return [];
-  const cacheKey = `cc_search_${query.toLowerCase().trim()}`;
-  const cached = getCached(cacheKey);
-  if (cached) return cached;
 
   try {
     const res = await axios.get(`${base}/?s=${encodeURIComponent(query)}`, {
@@ -67,7 +41,7 @@ async function searchCinecalidad(base, query) {
     $('article.item, .item.movies').each((_, el) => {
       const $el = $(el);
       // Evitar enlaces de publicidad base64 y buscar el enlace real
-      const linkEl = $el.find('a[href*="/ver-pelicula/"], a[href*="/pelicula/"], a[href*="/serie/"], a').filter((_, a) => {
+      const linkEl = $el.find('a[href*="/ver-pelicula/"], a[href*="/pelicula/"], a[href*="/ver-serie/"], a[href*="/serie/"], a').filter((_, a) => {
         const href = $(a).attr('href') || '';
         return href.startsWith('http') && !href.includes('analytics') && !href.includes('#aHR0c');
       }).first();
@@ -83,16 +57,10 @@ async function searchCinecalidad(base, query) {
       }
     });
 
-    if (results.length > 0) setCached(cacheKey, results);
     return results;
   } catch (err) {
     return [];
   }
-}
-
-function findBestMatch(results, media, isSeries = false) {
-  const ranked = rankCandidates(results, media, isSeries);
-  return ranked.length > 0 ? ranked[0] : null;
 }
 
 // Clasificación de prioridad de servidores: VOE > StreamWish > Vimeos > Otros
@@ -144,32 +112,69 @@ async function resolveOption(optionUrl, media = null, season = null, episode = n
   });
 }
 
+function toSlug(str) {
+  if (!str || typeof str !== 'string') return '';
+  return str
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+async function findDirectSlugCandidates(base, media, isSeries) {
+  const slugs = [...new Set([toSlug(media.title), toSlug(media.originalTitle)].filter(Boolean))].slice(0, 2);
+  const pathPrefix = isSeries ? 'ver-serie' : 'ver-pelicula';
+
+  for (const slug of slugs) {
+    const directUrl = `${base}/${pathPrefix}/${slug}/`;
+    try {
+      const res = await axios.get(directUrl, {
+        headers: { 'User-Agent': USER_AGENT, 'Referer': `${base}/` },
+        timeout: 4500
+      });
+      if (typeof res.data !== 'string') continue;
+      const $ = cheerio.load(res.data);
+      const rawH1 = $('h1.entry-title, .single_title, main h1, article h1').first().text().trim();
+      const rawTitleTag = $('title').text()
+        .replace(/\s*\|.*$/, '')
+        .replace(/\s*-\s*Cinecalidad.*$/i, '')
+        .replace(/^Ver\s+/i, '')
+        .replace(/\s+Online\s+Gratis\s+HD$/i, '')
+        .trim();
+      const pageTitle = (rawH1 && !/^cinecalidad$/i.test(rawH1)) ? rawH1 : rawTitleTag;
+      const yearText = $('.info, .single_info, .meta, .date').text();
+      const yearMatch = yearText.match(/\b(19\d\d|20\d\d)\b/);
+      const year = yearMatch ? parseInt(yearMatch[1], 10) : null;
+
+      const validated = rankCandidates([{ title: pageTitle, href: directUrl, year }], media, isSeries);
+      if (validated.length > 0) {
+        return validated;
+      }
+    } catch (_) {}
+  }
+
+  return [];
+}
+
 async function getCinecalidadStreams(media, season = null, episode = null, config = {}) {
   const maxStreams = config.maxWebStreamsPerProvider || 2;
   const isSeries = Boolean(season && episode);
 
-  const queries = extractSearchQueries(media);
-
   for (const base of BASES) {
     try {
-      let searchResults = [];
-      for (const q of queries) {
-        searchResults = await searchCinecalidad(base, q);
-        if (searchResults.length > 0) break;
+      let rankedResults = await searchAndMatch(media, isSeries, (q) => searchCinecalidad(base, q));
+      if (rankedResults.length === 0) {
+        rankedResults = await findDirectSlugCandidates(base, media, isSeries);
       }
-
-      const rankedResults = rankCandidates(searchResults, media, isSeries);
       if (rankedResults.length === 0) continue;
-      const matched = rankedResults[0];
-
-      const candidates = [matched, ...searchResults.filter(r => r.href !== matched.href)];
 
       let foundEpUrl = null;
-      let targetUrl = matched.href;
+      let targetUrl = rankedResults[0].href;
 
-      // Navegación para episodios de series
+      // Navegación para episodios de series: iterar solo sobre candidatos aprobados por rankCandidates
       if (isSeries) {
-        for (const cand of candidates) {
+        for (const cand of rankedResults) {
           if (!cand || !cand.href) continue;
           try {
             const showRes = await axios.get(cand.href, { headers: { 'User-Agent': USER_AGENT }, timeout: 5000 });

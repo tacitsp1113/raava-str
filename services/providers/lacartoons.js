@@ -1,7 +1,6 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
-const { cleanTitle } = require('../tmdb');
-const { rankCandidates, extractSearchQueries } = require('../matcher');
+const { searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
 const { resolveVidhide } = require('../extractors/vidhide');
 const { isStreamAlive, isIpLockedServer } = require('../extractors/validator');
@@ -27,7 +26,8 @@ async function searchLACartoons(query) {
       if (title && href) {
         results.push({
           title,
-          href: href.startsWith('http') ? href : `${BASE_URL}${href}`
+          href: href.startsWith('http') ? href : `${BASE_URL}${href}`,
+          isSeries: true
         });
       }
     });
@@ -36,11 +36,6 @@ async function searchLACartoons(query) {
   } catch (_) {
     return [];
   }
-}
-
-function findBestMatch(results, media) {
-  const ranked = rankCandidates(results, media, true);
-  return ranked.length > 0 ? ranked[0] : null;
 }
 
 async function resolveOkRu(url) {
@@ -79,14 +74,8 @@ async function getLACartoonsStreams(media, season = null, episode = null, config
   if (!season || !episode) return [];
   const maxStreams = config.maxWebStreamsPerProvider || 2;
 
-  const queries = extractSearchQueries(media);
-  let results = [];
-  for (const q of queries) {
-    results = await searchLACartoons(q);
-    if (results.length > 0) break;
-  }
-
-  const match = findBestMatch(results, media);
+  const ranked = await searchAndMatch(media, true, searchLACartoons);
+  const match = ranked[0];
   if (!match || !match.href) return [];
 
   try {
