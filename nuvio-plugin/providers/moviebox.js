@@ -28,7 +28,7 @@ function esperar(ms) {
 }
 
 function reloj(ms, estado) {
-  if (typeof setTimeout !== 'function') return new Promise(() => {});
+  if (typeof setTimeout !== 'function') return new Promise(() => { });
   const fin = Date.now() + ms;
   return (async () => {
     while (!estado.listo && Date.now() < fin) await esperar(Math.max(1, Math.min(250, fin - Date.now())));
@@ -138,7 +138,7 @@ function guardarToken(respuesta) {
   try {
     const t = JSON.parse(usuario).token;
     if (tokenVigente(t)) token = t;
-  } catch (e) {}
+  } catch (e) { }
 }
 
 async function pedir(metodo, url, cuerpo, extras, sinToken) {
@@ -318,7 +318,7 @@ function urlDePoliza(cookie) {
     try {
       const prefijo = base64Normal(borde[1], [['_', '/'], ['-', '+']]).replace(/\/+$/, '');
       if (prefijo) return `${prefijo}/index.mpd`;
-    } catch (e) {}
+    } catch (e) { }
   }
   const cf = cookie.match(/CloudFront-Policy=([^;]+)/);
   if (cf) {
@@ -334,7 +334,7 @@ function urlDePoliza(cookie) {
         const limpio = recurso.replace(/[*/]+$/, '');
         return /\.mpd$/i.test(limpio) ? limpio : `${limpio}/index.mpd`;
       }
-    } catch (e) {}
+    } catch (e) { }
   }
   return null;
 }
@@ -362,12 +362,32 @@ function calidad(valor) {
   return m ? `${m[1]}p` : 'Auto';
 }
 
+function formatoIdioma(audio) {
+  const a = String(audio || '').toLowerCase();
+  if (a.includes('cast')) return '🇪🇸 Castellano';
+  if (a.includes('sub')) return '🌐 Subtitulado';
+  return '🇲🇽 Español Latino';
+}
+
 function tarjeta(titulo, cal, audio, peso, url, cabeceras, subtitulos) {
-  const s = { name: FUENTE, title: titulo, url, quality: `Calidad: ${cal}`, language: `Audio: ${audio}`, headers: cabeceras, provider: FUENTE };
-  if (peso) s.size = `Tamaño: ${peso}`;
+  const calLimpia = (cal && cal !== 'Auto') ? cal : 'HD';
+  const calUpper = calLimpia.toUpperCase();
+  const langLabel = formatoIdioma(audio);
+  const sizePart = peso ? ` · 📦 ${peso}` : '';
+  const srv = 'Directo';
+  const s = {
+    name: `⚡ ${FUENTE} · ${srv}`,
+    title: `🎬 ${calUpper} · ${srv}\n${langLabel}\n⚡ ${FUENTE}${sizePart}`,
+    url,
+    quality: calLimpia,
+    language: langLabel,
+    headers: cabeceras,
+    provider: FUENTE
+  };
+  if (peso) s.size = peso;
   if (subtitulos && subtitulos.length) s.subtitles = subtitulos;
   if (typeof __plugin_sleep !== 'function' && typeof __cheerio_load === 'function') {
-    s.size = [s.quality, s.size].filter(Boolean).join(' • ');
+    s.size = [calUpper, peso].filter(Boolean).join(' • ');
     s.quality = s.name;
   }
   return s;
@@ -420,6 +440,7 @@ async function enlaces(subjectId, temporada, episodio, titulo) {
     'x-no-high-risk-restrict': '0'
   };
   const salida = [];
+  const urlsVistas = new Set();
   for (const version of versiones) {
     try {
       let consulta = `subjectId=${encodeURIComponent(version.id)}&se=${temporada}&ep=${episodio}&streamSignType=1`;
@@ -435,10 +456,14 @@ async function enlaces(subjectId, temporada, episodio, titulo) {
         const original = s.url || s.playUrl || s.resourceLink || s.streamUrl || '';
         const cookie = s.signCookie || null;
         const url = urlDePoliza(cookie) || original;
-        if (!url || url.includes('b164fbfb4347792950bdfbfb563d39d9')) continue;
+        if (!url || urlsVistas.has(url) || url.includes('b164fbfb4347792950bdfbfb563d39d9')) continue;
         if (url === original && original.includes('/other/2026/09/')) continue;
+        urlsVistas.add(url);
         const etiqueta = [s.languageName, s.lanName, s.language, s.lan].filter(Boolean).join(' ');
-        const cabeceras = Object.assign({}, cabecerasWeb);
+        const cabeceras = {
+          'User-Agent': UA_WEB,
+          Referer: pagina.referer
+        };
         if (cookie) cabeceras[s.signHeaderKey || s.sign_header_key || 'Cookie'] = cookie;
         salida.push(tarjeta(titulo, calidad(s.resolutions || s.resolution || s.quality), idioma(esEspanol(etiqueta) ? etiqueta : version.idioma), tamano(s.size), url, cabeceras, pistas[n]));
         encontrados++;
@@ -451,7 +476,7 @@ async function enlaces(subjectId, temporada, episodio, titulo) {
           const se = video.se != null ? video.se : 0;
           const ep = video.ep != null ? video.ep : 0;
           if ((temporada > 0 || episodio > 0) && (se !== temporada || ep !== episodio)) continue;
-          salida.push(tarjeta(titulo, calidad(video.resolution), idioma(version.idioma), tamano(video.size), video.resourceLink, Object.assign({}, cabecerasWeb)));
+          salida.push(tarjeta(titulo, calidad(video.resolution), idioma(version.idioma), tamano(video.size), video.resourceLink, { 'User-Agent': UA_WEB, Referer: pagina.referer }));
         }
       }
     } catch (e) {

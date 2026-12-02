@@ -449,15 +449,25 @@ async function resolverEmpaquetado(url, servidor, referer, siguiendo) {
     if (!html) continue;
     const codigo = `${desempacar(html)}\n${html}`;
     const links = codigo.match(/links\s*=\s*(\{[^}]+\})/);
-    let video = '';
+    const candidatos = [];
     if (links) {
       try {
         const o = JSON.parse(links[1].replace(/'/g, '"'));
-        video = o.hls4 || o.hls3 || o.hls2 || o.hls || '';
+        for (const k of ['hls4', 'hls2', 'hls3', 'hls']) {
+          if (o[k]) candidatos.push(absoluta(o[k], url));
+        }
       } catch (e) {}
     }
-    video = absoluta(video || buscarVideo(codigo, url), url);
-    if (video) return enlace(video, servidor, { Referer: propio, Origin: origen(url), 'User-Agent': UA });
+    const buscado = absoluta(buscarVideo(codigo, url), url);
+    if (buscado && !candidatos.includes(buscado)) candidatos.push(buscado);
+    if (candidatos.length) {
+      const hdrs = { Referer: propio, 'User-Agent': UA };
+      for (const cand of candidatos) {
+        const vivo = await probarStreamVivo(cand, hdrs);
+        if (vivo.ok) return enlace(cand, servidor, hdrs, vivo.calidad);
+      }
+      return [];
+    }
     const marco = html.match(/<iframe[^>]+src=["']([^"']+)["']/i);
     if (marco && !siguiendo) return resolverEmpaquetado(absoluta(marco[1], url), servidor, url, true);
   }
@@ -465,9 +475,13 @@ async function resolverEmpaquetado(url, servidor, referer, siguiendo) {
 }
 
 async function resolverStreamwish(url, referer) {
+  const id = url.replace(/[?#].*$/, '').split('/').filter(Boolean).pop().replace(/\.html$/, '');
+  if (id) {
+    const playnix = await resolverEmpaquetado(`https://playnixes.com/e/${id}`, 'StreamWish', referer, true);
+    if (playnix.length) return playnix;
+  }
   const propio = await resolverEmpaquetado(url, 'StreamWish', referer);
   if (propio.length) return propio;
-  const id = url.replace(/[?#].*$/, '').split('/').filter(Boolean).pop().replace(/\.html$/, '');
   const espejos = [`https://hglink.to/e/${id}`, `https://streamwish.to/e/${id}`, `https://vibuxer.com/e/${id}`].filter((e) => dominio(e) !== dominio(url));
   const listas = await Promise.all(espejos.map((e) => resolverEmpaquetado(e, 'StreamWish', referer, true)));
   return listas.find((l) => l.length) || [];
@@ -1648,18 +1662,57 @@ function audioDe(t) {
 
 const TELE = typeof __plugin_sleep !== 'function' && typeof __cheerio_load === 'function';
 
+async function probarStreamVivo(url, headers) {
+  if (!url || !/^https?:\/\//i.test(url)) return { ok: false, calidad: '' };
+  try {
+    const hdrs = Object.assign({ 'User-Agent': UA }, headers || {});
+    if (/\.mp4(\?|#|$)/i.test(url)) {
+      const rh = await conLimite(traer(url, { method: 'HEAD', headers: hdrs }), 3500, null);
+      return { ok: Boolean(rh && rh.ok), calidad: '' };
+    }
+    const r = await conLimite(traer(url, { headers: hdrs }), 3500, null);
+    if (!r || !r.ok) return { ok: false, calidad: '' };
+    const ct = (r.headers && typeof r.headers.get === 'function') ? String(r.headers.get('content-type') || '').toLowerCase() : '';
+    if (ct.includes('video/')) return { ok: true, calidad: '' };
+    const txt = await conLimite(r.text(), 2000, '');
+    if (!txt || /<html|<!DOCTYPE|Website Access Blocked|403 Forbidden/i.test(txt)) return { ok: false, calidad: '' };
+    if (/\.m3u8|\.txt|urlset/i.test(url) && !/#EXT/i.test(txt)) return { ok: false, calidad: '' };
+    let cal = '';
+    const resMatch = [...txt.matchAll(/RESOLUTION=\d+x(\d+)/g)].map((m) => parseInt(m[1], 10));
+    if (resMatch.length) {
+      const maxH = Math.max(...resMatch);
+      cal = maxH >= 2160 ? '4k' : maxH >= 1080 ? '1080p' : maxH >= 720 ? '720p' : '480p';
+    }
+    return { ok: true, calidad: cal };
+  } catch (e) {
+    return { ok: false, calidad: '' };
+  }
+}
+
+function formatoIdioma(audio) {
+  const a = String(audio || '').toLowerCase();
+  if (a.includes('cast')) return '🇪🇸 Castellano';
+  if (a.includes('sub')) return '🌐 Subtitulado';
+  return '🇲🇽 Español Latino';
+}
+
 function tarjeta(info) {
+  const srv = info.servidor || 'Directo';
+  const cal = (info.calidad && info.calidad !== 'Auto') ? info.calidad : 'HD';
+  const calUpper = cal.toUpperCase();
+  const langLabel = formatoIdioma(info.audio);
+  const sizePart = info.tamano ? ` · 📦 ${info.tamano}` : '';
   const s = {
-    name: info.servidor ? `${info.fuente} (${info.servidor})` : info.fuente,
-    title: info.titulo,
+    name: `⚡ ${info.fuente} · ${srv}`,
+    title: `🎬 ${calUpper} · ${srv}\n${langLabel}\n⚡ ${info.fuente}${sizePart}`,
     url: info.url,
-    quality: `Calidad: ${info.calidad || 'Auto'}`,
+    quality: cal,
+    language: langLabel,
     provider: info.fuente
   };
-  if (info.tamano) s.size = `Tamaño: ${info.tamano}`;
-  if (info.audio) s.language = `Audio: ${info.audio}`;
+  if (info.tamano) s.size = info.tamano;
   if (TELE) {
-    s.size = [s.quality, s.size].filter(Boolean).join(' • ');
+    s.size = [calUpper, info.tamano].filter(Boolean).join(' • ');
     s.quality = s.name;
   }
   if (info.headers && Object.keys(info.headers).length) s.headers = info.headers;
@@ -1690,10 +1743,20 @@ async function armar(lista, titulo, fuente, ligero) {
     tamano: s.tamano || item.tamano || '',
     servidorSitio: item.servidor || ''
   }))), Math.max(1000, CIERRE - 6000 - transcurrido()), [])));
-  const tarjetas = [];
+  const unicos = [];
   for (const s of [].concat(...resultados)) {
     if (!s.url || vistos.has(s.url)) continue;
     vistos.add(s.url);
+    unicos.push(s);
+  }
+  const vivos = await Promise.all(unicos.map(async (s) => {
+    const v = await probarStreamVivo(s.url, s.headers);
+    if (!v.ok) return null;
+    if (v.calidad && (!s.calidad || s.calidad === 'Auto')) s.calidad = v.calidad;
+    return s;
+  }));
+  const tarjetas = [];
+  for (const s of vivos.filter(Boolean)) {
     tarjetas.push({
       orden: pesoAudio(s.audio) * 10000 + pesoCalidad(s.calidad),
       t: tarjeta({ titulo, calidad: s.calidad, audio: s.audio, tamano: s.tamano, fuente, servidor: s.servidor || s.servidorSitio, url: s.url, headers: s.headers })

@@ -210,26 +210,36 @@ var require_hlswish = __commonJS({
         return isNaN(r) || r >= n.length ? s : n[r] && n[r] !== "" ? n[r] : s;
       });
     }
-    function Y(e, t) {
-      let n = e.match(/\{[^{}]*"hls[234]"\s*:\s*"([^"]+)"[^{}]*\}/);
-      if (n)
-        try {
-          let i = n[0].replace(/(\w+)\s*:/g, '"$1":'), s = JSON.parse(i), r = s.hls4 || s.hls3 || s.hls2;
-          if (r)
-            return r.startsWith("/") ? t + r : r;
-        } catch (i) {
-          let s = n[0].match(/"hls[234]"\s*:\s*"([^"]+\.m3u8[^"]*)"/);
-          if (s) {
-            let r = s[1];
-            return r.startsWith("/") ? t + r : r;
-          }
+    function YLista(e, t) {
+      let lista = [], vistos = new Set();
+      let addUrl = (u) => {
+        if (!u) return;
+        let full = u.startsWith("/") ? t + u : u;
+        if (!vistos.has(full)) {
+          vistos.add(full);
+          lista.push(full);
         }
-      let a = e.match(/["']([^"']{30,}\.m3u8[^"']*)['"]/i);
-      if (a) {
-        let i = a[1];
-        return i.startsWith("/") ? t + i : i;
+      };
+      for (let k of ["hls4", "hls2", "hls3", "hls"]) {
+        let m = e.match(new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`));
+        if (m && m[1]) addUrl(m[1]);
       }
-      return null;
+      let a = e.matchAll(/["']([^"']{30,}\.m3u8[^"']*)['"]/gi);
+      for (let m of a) addUrl(m[1]);
+      return lista;
+    }
+    async function probarPlaylist(url, hdrs) {
+      try {
+        let ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        let timer = ctl ? setTimeout(() => ctl.abort(), 3500) : null;
+        let res = await fetch(url, Object.assign({ headers: hdrs, redirect: "follow" }, ctl ? { signal: ctl.signal } : {}));
+        if (timer) clearTimeout(timer);
+        if (!res || !res.ok) return false;
+        let txt = await res.text();
+        return Boolean(txt && txt.includes("#EXT") && !/<html|<!DOCTYPE|Website Access Blocked/i.test(txt));
+      } catch (e) {
+        return false;
+      }
     }
     var ee = { "hglink.to": "vibuxer.com", "streamwish.to": "playnixes.com" };
     async function x(e) {
@@ -241,6 +251,7 @@ var require_hlswish = __commonJS({
             break;
           }
         let a = (n.match(/^(https?:\/\/[^/]+)/) || [])[1] || "https://hlswish.com";
+        let hdrs = { "User-Agent": w, Referer: a + "/" };
         console.log(`[HLSWish] Resolviendo: ${e}`);
         let i = await fetch(n, { headers: { "User-Agent": w, Referer: a + "/", Origin: a, Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "Accept-Language": "es-MX,es;q=0.9" }, redirect: "follow" });
         if (!i.ok)
@@ -250,22 +261,27 @@ var require_hlswish = __commonJS({
           let o = r[1];
           if (o.startsWith("/") && (o = a + o), o.includes("vibuxer.com/stream/")) {
             try {
-              let f = (await fetch(o, { headers: { "User-Agent": w, Referer: a + "/" }, redirect: "follow" })).url;
+              let f = (await fetch(o, { headers: hdrs, redirect: "follow" })).url;
               if (f && f.includes(".m3u8"))
                 o = f;
             } catch (l) {
             }
           }
-          return { url: o, quality: "1080p", headers: { "User-Agent": w, Referer: a + "/" } };
+          if (await probarPlaylist(o, hdrs))
+            return { url: o, quality: "1080p", headers: hdrs };
         }
         let u = s.match(/eval\(function\(p,a,c,k,e,[a-z]\)\{[^}]+\}\s*\('([\s\S]+?)',\s*(\d+),\s*(\d+),\s*'([\s\S]+?)'\.split\('\|'\)/);
         if (u) {
-          let o = Z(u[1], parseInt(u[2]), u[4].split("|")), l = Y(o, a);
-          if (l)
-            return { url: l, quality: "1080p", headers: { "User-Agent": w, Referer: a + "/" } };
+          let o = Z(u[1], parseInt(u[2]), u[4].split("|")), cands = YLista(o, a);
+          for (let l of cands) {
+            if (await probarPlaylist(l, hdrs))
+              return { url: l, quality: "1080p", headers: hdrs };
+          }
         }
         let c = s.match(/https?:\/\/[^"'\s\\]+\.m3u8[^"'\s\\]*/i);
-        return c ? { url: c[0], quality: "1080p", headers: { "User-Agent": w, Referer: a + "/" } } : null;
+        if (c && await probarPlaylist(c[0], hdrs))
+          return { url: c[0], quality: "1080p", headers: hdrs };
+        return null;
       } catch (n) {
         return console.log(`[HLSWish] Error: ${n.message}`), null;
       }
@@ -15546,16 +15562,20 @@ async function __formatoGetStreams(tmdbId, mediaType, season, episode) {
     var servidor = __formatoServidor(s);
     var calidad = __formatoCalidad(s);
     var audio = __formatoAudio(s);
+    var srvLabel = servidor || "Directo";
+    var calLimpia = (calidad && calidad !== "Auto") ? calidad : "HD";
+    var calUpper = calLimpia.toUpperCase();
+    var langLabel = /cast/i.test(audio) ? "🇪🇸 Castellano" : (/sub/i.test(audio) ? "🌐 Subtitulado" : "🇲🇽 Español Latino");
     var t = {
-      name: servidor ? __FORMATO_FUENTE + " (" + servidor + ")" : __FORMATO_FUENTE,
-      title: datos[1] || __FORMATO_FUENTE,
+      name: "⚡ " + __FORMATO_FUENTE + " · " + srvLabel,
+      title: "🎬 " + calUpper + " · " + srvLabel + "\n" + langLabel + "\n⚡ " + __FORMATO_FUENTE,
       url: s.url,
-      quality: "Calidad: " + calidad,
+      quality: calLimpia,
+      language: langLabel,
       provider: __FORMATO_FUENTE
     };
-    if (audio) t.language = "Audio: " + audio;
     if (__FORMATO_TV) {
-      t.size = t.quality;
+      t.size = calUpper;
       t.quality = t.name;
     }
     if (s.headers && Object.keys(s.headers).length) t.headers = s.headers;
