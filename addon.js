@@ -166,6 +166,7 @@ const manifest = {
  * Endpoint principal de resolución de streams para Stremio
  */
 async function resolveStreams(type, id, rawConfig, isVercel = false) {
+  const reqStart = Date.now();
   const isVercelEffective = Boolean(isVercel || process.env.VERCEL === '1');
   const config = parseConfig(rawConfig, isVercelEffective);
   const provKey = JSON.stringify(config.providers || {});
@@ -241,19 +242,32 @@ async function resolveStreams(type, id, rawConfig, isVercel = false) {
     }
 
     const finalStreams = processAndFilterStreams(collectedStreams, config, isSeries, isVercelEffective);
+    const totalMs = Date.now() - reqStart;
+
+    const logDetails = finalStreams.length > 0
+      ? finalStreams.map(f => {
+          const lines = (f.title || '').split('\n');
+          return {
+            header: lines[0] || f.name,
+            audio: lines[1] || 'Latino',
+            fuente: lines[2] || f.provider
+          };
+        })
+      : {
+          motivo: collectedStreams.length > 0
+            ? 'Todos los streams recibidos fueron filtrados por calidad o servidor pausado (IP-lock)'
+            : 'Ningún proveedor activo encontró streams válidos para este título',
+          tiempoTotalMs: totalMs,
+          streamsCrudos: collectedStreams.length,
+          tmdbId: media.tmdbId || null,
+          proveedoresActivos: Array.isArray(activeList) ? activeList : []
+        };
 
     addLog(
       finalStreams.length > 0 ? 'success' : 'warn',
       'TACIT',
-      `Finalizado: entregando ${finalStreams.length} stream(s) para "${media.title}"`,
-      finalStreams.map(f => {
-        const lines = (f.title || '').split('\n');
-        return {
-          header: lines[0] || f.name,
-          audio: lines[1] || 'Latino',
-          fuente: lines[2] || f.provider
-        };
-      })
+      `Finalizado en ${totalMs}ms: entregando ${finalStreams.length} stream(s) para "${media.title}"`,
+      logDetails
     );
 
     const result = { streams: finalStreams };
