@@ -1,7 +1,20 @@
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const { addLog } = require('./logger');
 const { buildStreamObject } = require('./formatter');
+const { isVoeServerUrl } = require('./extractors/voe');
+
+// Acelera el reto ALTCHA (PBKDF2-SHA256) en los scrapers de la suite usando OpenSSL nativo
+if (typeof global.__crypto_pbkdf2_hex !== 'function') {
+  global.__crypto_pbkdf2_hex = function(passwordHex, saltHex, iterations, keyBits, hashAlg = 'SHA256') {
+    const digest = String(hashAlg || 'SHA256').toLowerCase().replace('-', '');
+    const keyLen = Math.max(1, Math.floor((Number(keyBits) || 256) / 8));
+    return crypto
+      .pbkdf2Sync(Buffer.from(String(passwordHex), 'hex'), Buffer.from(String(saltHex), 'hex'), Number(iterations) || 1000, keyLen, digest)
+      .toString('hex');
+  };
+}
 
 // Cache providers and manifest
 let manifestData = null;
@@ -185,7 +198,7 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
 
           const qKey = normalizeQuality(s.quality);
           const srv = extractServer(s.name || s.title);
-          const isVoe = srv.toLowerCase() === 'voe' || urlLower.includes('voe');
+          const isVoe = srv.toLowerCase() === 'voe' || isVoeServerUrl(urlLower);
 
           // Descartar VOE en Danimados porque el IP-lock causa error de reproducción inmediato
           if (scraper.id === 'danimados' && isVoe) continue;

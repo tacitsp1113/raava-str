@@ -2,7 +2,7 @@ const axios = require('axios');
 const cheerio = require('cheerio');
 const { matchEpisode, searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
-const { resolveVoe } = require('../extractors/voe');
+const { resolveVoe, isVoeServerUrl } = require('../extractors/voe');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveVidhide, resolveStreamwish } = require('../extractors/vidhide');
 const { isStreamAlive, isIpLockedServer } = require('../extractors/validator');
@@ -114,7 +114,7 @@ async function getPelisplusStreams(media, season = null, episode = null, config 
       let resolved = null;
       let server = 'Directo';
 
-      if (optUrl.includes('voe.sx') || optUrl.includes('repacklab.com') || optUrl.includes('fraudulentwelfare.com') || optUrl.includes('cloudwindow-route') || optUrl.includes('voe-network')) {
+      if (isVoeServerUrl(optUrl)) {
         server = 'VOE';
         resolved = await resolveVoe(optUrl);
       } else if (optUrl.includes('vimeos.net') || optUrl.includes('vimeos.zip')) {

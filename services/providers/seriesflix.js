@@ -2,7 +2,7 @@ const axios = require('axios');
 const cheerio = require('cheerio');
 const { matchEpisode, searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
-const { resolveVoe } = require('../extractors/voe');
+const { resolveVoe, isVoeServerUrl } = require('../extractors/voe');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveStreamwish, resolveVidhide } = require('../extractors/vidhide');
 const { resolveNupload } = require('../extractors/nupload');
@@ -206,7 +206,7 @@ function getServerTier(url) {
   if (url.includes('vimeos.net') || url.includes('vimeos.zip')) return 1;
   if (url.includes('streamwish') || url.includes('vibuxer') || url.includes('swdyu') || url.includes('hglink')) return 2;
   if (url.includes('vidhide') || url.includes('filelions') || url.includes('callistanise')) return 3;
-  if (url.includes('voe.sx') || url.includes('cloudwindow-route') || url.includes('voe-network') || url.includes('repacklab.com')) return 4;
+  if (isVoeServerUrl(url)) return 4;
   return 5;
 }
 
@@ -249,7 +249,7 @@ async function getSeriesFlixStreams(media, season = null, episode = null, config
           } else if (btn.url.includes('vidhide') || btn.url.includes('filelions') || btn.url.includes('callistanise') || btn.url.includes('dintezuvio')) {
             server = 'VidHide';
             resolved = await resolveVidhide(btn.url);
-          } else if (btn.url.includes('voe.sx') || btn.url.includes('repacklab.com') || btn.url.includes('cloudwindow-route') || btn.url.includes('voe-network')) {
+          } else if (isVoeServerUrl(btn.url)) {
             server = 'VOE';
             resolved = await resolveVoe(btn.url);
           } else if (btn.url.includes('nupload.my')) {

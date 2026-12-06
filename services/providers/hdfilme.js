@@ -1,6 +1,6 @@
 const axios = require('axios');
 const { getMediaDetails } = require('../tmdb');
-const { resolveVoe } = require('../extractors/voe');
+const { resolveVoe, isVoeServerUrl } = require('../extractors/voe');
 const { isStreamAlive, isIpLockedServer } = require('../extractors/validator');
 
 const DEVIDEOSRC_BASE = 'https://devideosrc.co';
@@ -67,10 +67,9 @@ async function getStreams(tmdbId, mediaType) {
     for (const src of sources) {
       if (!src || !src.url || isIpLockedServer(src.url)) continue;
       const nameLower = String(src.name || '').toLowerCase();
-      const urlLower = String(src.url || '').toLowerCase();
 
       // Solo resolver servidores sin IP-lock conocido ni bloqueo Cloudflare en el embed
-      const isVoe = nameLower.includes('voe') || urlLower.includes('voe') || urlLower.includes('goofy-banana') || urlLower.includes('cloudwindow-route');
+      const isVoe = nameLower.includes('voe') || isVoeServerUrl(src.url);
       if (!isVoe) continue;
 
       const resolved = await resolveVoe(src.url);

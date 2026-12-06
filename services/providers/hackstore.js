@@ -2,7 +2,7 @@ const axios = require('axios');
 const { rankCandidates, searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
 const { resolveVimeos } = require('../extractors/vimeos');
-const { resolveVoe } = require('../extractors/voe');
+const { resolveVoe, isVoeServerUrl } = require('../extractors/voe');
 const { isStreamAlive } = require('../extractors/validator');
 
 const API_BASE = 'https://hackstore2.com/api/rest';
@@ -101,7 +101,7 @@ async function resolveDirectPlayer(player, media = null, season = null, episode 
   if (/vimeos/i.test(player.url) || /vimeos/i.test(player.server)) {
     resolved = await resolveVimeos(player.url, 'https://hackstore2.com/');
     serverName = 'Vimeos';
-  } else if (/voe/i.test(player.url) || /voe/i.test(player.server)) {
+  } else if (isVoeServerUrl(player.url) || /voe/i.test(player.server)) {
     resolved = await resolveVoe(player.url, 'https://hackstore2.com/');
     serverName = 'VOE';
   } else if (/goodstream/i.test(player.url)) {

@@ -2,7 +2,7 @@ const axios = require('axios');
 const { searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
 const { resolveVimeos } = require('../extractors/vimeos');
-const { resolveVoe } = require('../extractors/voe');
+const { resolveVoe, isVoeServerUrl } = require('../extractors/voe');
 const { resolveVidhide, resolveStreamwish } = require('../extractors/vidhide');
 const { isStreamAlive, isIpLockedServer } = require('../extractors/validator');
 
@@ -91,7 +91,7 @@ async function getLaMovieStreams(media, season = null, episode = null, config = 
         if (rawUrl.includes('vimeos.net') || rawUrl.includes('vimeos.zip')) {
           serverName = 'Vimeos';
           resolved = await resolveVimeos(rawUrl);
-        } else if (rawUrl.includes('voe.sx') || rawUrl.includes('repacklab.com') || rawUrl.includes('fraudulentwelfare.com')) {
+        } else if (isVoeServerUrl(rawUrl)) {
           serverName = 'VOE';
           resolved = await resolveVoe(rawUrl);
         } else if (rawUrl.includes('filelions')) {

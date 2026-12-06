@@ -12,6 +12,7 @@ const { getTioanimeStreams } = require('./services/providers/tioanime');
 const { getStreams: getRepelisHDStreams } = require('./services/providers/repelishd');
 const { appendProviderAcronyms } = require('./services/formatter');
 const { addLog } = require('./services/logger');
+const { isVoeServerUrl } = require('./services/extractors/voe');
 
 const DEFAULT_RENDER_TOP = [
   'pelispanda',
@@ -518,7 +519,7 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
 
     // Advertencia en la tarjeta para servidores inestables (VOE)
     const isVoe = (s.server || '').toLowerCase() === 'voe' ||
-                  (s.url && s.url.toLowerCase().includes('voe')) ||
+                  isVoeServerUrl(s.url) ||
                   (s.title && s.title.toUpperCase().includes('VOE'));
     if (isVoe && s.title && !s.title.includes('⚠️')) {
       s.title = s.title.replace(/\bVOE\b/g, 'VOE ⚠️ (Puede fallar)');

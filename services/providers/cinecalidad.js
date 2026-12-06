@@ -3,7 +3,7 @@ const cheerio = require('cheerio');
 const { matchEpisode, rankCandidates, searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
 const { resolveVimeos } = require('../extractors/vimeos');
-const { resolveVoe } = require('../extractors/voe');
+const { resolveVoe, isVoeServerUrl } = require('../extractors/voe');
 const { resolveVidhide, resolveStreamwish } = require('../extractors/vidhide');
 const { isStreamAlive, isIpLockedServer } = require('../extractors/validator');
 
@@ -65,7 +65,7 @@ async function searchCinecalidad(base, query) {
 
 // Clasificación de prioridad de servidores: VOE > StreamWish > Vimeos > Otros
 function getCinecalidadTier(url) {
-  if (url.includes('voe.sx') || url.includes('cloudwindow-route') || url.includes('voe-network') || url.includes('repacklab.com')) return 1;
+  if (isVoeServerUrl(url)) return 1;
   if (url.includes('streamwish') || url.includes('swdyu') || url.includes('vibuxer')) return 2;
   if (url.includes('vimeos.net') || url.includes('vimeos.zip')) return 3;
   return 4;
@@ -80,7 +80,7 @@ async function resolveOption(optionUrl, media = null, season = null, episode = n
   let resolved = null;
   let serverName = 'Directo';
 
-  if (fixedUrl.includes('voe.sx') || fixedUrl.includes('cloudwindow-route') || fixedUrl.includes('voe-network') || fixedUrl.includes('repacklab.com')) {
+  if (isVoeServerUrl(fixedUrl)) {
     serverName = 'VOE';
     resolved = await resolveVoe(fixedUrl);
   } else if (fixedUrl.includes('vimeos.net') || fixedUrl.includes('vimeos.zip')) {

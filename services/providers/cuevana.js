@@ -1,7 +1,7 @@
 const axios = require('axios');
 const { searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
-const { resolveVoe } = require('../extractors/voe');
+const { resolveVoe, isVoeServerUrl } = require('../extractors/voe');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveVidhide, resolveStreamwish } = require('../extractors/vidhide');
 const { isStreamAlive, isIpLockedServer } = require('../extractors/validator');
@@ -68,7 +68,7 @@ async function resolveEmbedUrl(embedUrl, lang, baseUrl, media = null, season = n
   let resolved = null;
   let server = 'Directo';
 
-  if (fixed.includes('voe.sx') || fixed.includes('cloudwindow-route') || fixed.includes('voe-network')) {
+  if (isVoeServerUrl(fixed)) {
     server = 'VOE';
     resolved = await resolveVoe(fixed);
   } else if (fixed.includes('vimeos.net') || fixed.includes('vimeos.zip')) {

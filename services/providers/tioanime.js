@@ -2,7 +2,7 @@ const axios = require('axios');
 const cheerio = require('cheerio');
 const { searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
-const { resolveVoe } = require('../extractors/voe');
+const { resolveVoe, isVoeServerUrl } = require('../extractors/voe');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveStreamwish } = require('../extractors/vidhide');
 const { isStreamAlive } = require('../extractors/validator');
@@ -95,7 +95,7 @@ async function getTioanimeStreams(media, season = null, episode = null, config =
     const supportedVideos = videoList.filter(v => {
       const url = Array.isArray(v) ? v[1] : v;
       return typeof url === 'string' && (
-        url.includes('voe') || url.includes('vimeos') || url.includes('cloudwindow') ||
+        isVoeServerUrl(url) || url.includes('vimeos') ||
         url.includes('ok.ru') || url.includes('streamwish') || url.includes('embedsb')
       );
     });
@@ -111,7 +111,7 @@ async function getTioanimeStreams(media, season = null, episode = null, config =
       let resolved = null;
       let serverName = serverCode || 'AnimeDirect';
 
-      if (serverUrl.includes('voe.sx') || serverUrl.includes('cloudwindow-route')) {
+      if (isVoeServerUrl(serverUrl)) {
         serverName = 'VOE';
         resolved = await resolveVoe(serverUrl);
       } else if (serverUrl.includes('vimeos.net') || serverUrl.includes('vimeos.zip')) {

@@ -2,7 +2,7 @@ const axios = require('axios');
 const cheerio = require('cheerio');
 const { getMediaDetails } = require('../tmdb');
 const { searchAndMatch, matchEpisode } = require('../matcher');
-const { resolveVoe } = require('../extractors/voe');
+const { resolveVoe, isVoeServerUrl } = require('../extractors/voe');
 const { isStreamAlive, isIpLockedServer } = require('../extractors/validator');
 
 const BASE_URL = 'https://filmpalast.to';
@@ -103,8 +103,7 @@ async function getStreams(tmdbId, mediaType, season, episode) {
     const out = [];
     for (const embedUrl of rawEmbeds) {
       if (isIpLockedServer(embedUrl)) continue;
-      const lower = embedUrl.toLowerCase();
-      if (!lower.includes('voe.sx') && !lower.includes('voe-network') && !lower.includes('cloudwindow-route') && !lower.includes('goofy-banana')) {
+      if (!isVoeServerUrl(embedUrl)) {
         continue;
       }
 
