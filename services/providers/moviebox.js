@@ -435,8 +435,8 @@ async function enlaces(subjectId, temporada, episodio, titulo) {
         const original = s.url || s.playUrl || s.resourceLink || s.streamUrl || '';
         const cookie = s.signCookie || null;
         const url = urlDePoliza(cookie) || original;
-        if (!url || url.includes('b164fbfb4347792950bdfbfb563d39d9')) continue;
-        if (url === original && original.includes('/other/2026/09/')) continue;
+        if (!url || url.includes('b164fbfb4347792950bdfbfb563d39d9') || url.includes('80da52722ee7de7a4303290af6783424')) continue;
+        if (url === original && /\/other\/\d{4}\/\d{2}\//.test(original) && (!s.size || Number(s.size) < 5 * 1024 * 1024)) continue;
         const etiqueta = [s.languageName, s.lanName, s.language, s.lan].filter(Boolean).join(' ');
         const cabeceras = Object.assign({}, cabecerasWeb);
         if (cookie) cabeceras[s.signHeaderKey || s.sign_header_key || 'Cookie'] = cookie;

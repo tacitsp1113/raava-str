@@ -47,6 +47,7 @@ async function resolveVimeos(url, referer = 'https://vimeos.net/') {
     }
 
     let html = null;
+    let directHeaders = null;
     try {
       const res = await axios.get(embedUrl, {
         headers: {
@@ -56,6 +57,7 @@ async function resolveVimeos(url, referer = 'https://vimeos.net/') {
         timeout: 5000
       });
       html = res.data;
+      directHeaders = res.headers;
     } catch (directErr) {
       // Fallback al colchón privado de Google Apps Script ante bloqueos de IP
       try {
@@ -67,36 +69,89 @@ async function resolveVimeos(url, referer = 'https://vimeos.net/') {
       }
     }
 
+    // Superar el formulario reto JS automático ("Loading video..." / form#playback)
+    if (typeof html === 'string' && /id=["']playback["']/i.test(html) && /pg_challenge/i.test(html)) {
+      const params = new URLSearchParams();
+      for (const tag of html.matchAll(/<input\b[^>]*>/gi)) {
+        const nameMatch = tag[0].match(/\bname=["']([^"']+)["']/i);
+        if (!nameMatch) continue;
+        const valMatch = tag[0].match(/\bvalue=["']([^"']*)["']/i);
+        params.append(nameMatch[1], valMatch ? valMatch[1] : '');
+      }
+      if ([...params.keys()].length > 0) {
+        try {
+          const setCookie = (directHeaders?.['set-cookie'] || []).map(c => c.split(';')[0]).join('; ');
+          const actionMatch = html.match(/<form[^>]+id=["']playback["'][^>]+action=["']([^"']+)["']/i);
+          const postUrl = actionMatch ? new URL(actionMatch[1], embedUrl).href : embedUrl;
+          const postRes = await axios.post(postUrl, params.toString(), {
+            headers: {
+              'User-Agent': USER_AGENT,
+              'Referer': embedUrl,
+              'Origin': new URL(embedUrl).origin,
+              'Content-Type': 'application/x-www-form-urlencoded',
+              ...(setCookie ? { 'Cookie': setCookie } : {})
+            },
+            timeout: 5000
+          });
+          if (typeof postRes.data === 'string') html = postRes.data;
+        } catch (_) {
+          return null;
+        }
+      }
+    }
+
     if (!html || typeof html !== 'string') return null;
 
-    // Look for packed script
+    // Look for packed script and/or XVSPlaybackGuard grant
     const packedMatch = html.match(/eval\(function\(p,a,c,k,e,d\)[\s\S]*?\.split\('\|'\)\)\)/);
     const unpacked = packedMatch ? unpackJs(packedMatch[0]) : html;
+    const sourcesToScan = unpacked === html ? [html] : [unpacked, html];
 
-    // Extract m3u8
-    const m3u8Match = unpacked.match(/sources:\s*\[\s*\{\s*file:\s*["']([^"']+\.m3u8[^"']*)["']/i) ||
-                      unpacked.match(/file:\s*["']([^"']+\.m3u8[^"']*)["']/i);
-    if (!m3u8Match) return null;
+    const xvsCredMatch = html.match(/XVSPlaybackGuard\.create\(\s*\{[\s\S]*?"credential"\s*:\s*"([0-9a-f]{64})"/i);
+    const xvsUrlMatch = html.match(/XVSPlaybackGuard\.create\(\s*\{[\s\S]*?"url"\s*:\s*"([^"]+\.m3u8[^"]*)"/i);
 
-    const streamUrl = m3u8Match[1];
+    let streamUrl = xvsUrlMatch ? xvsUrlMatch[1].replace(/\\\//g, '/') : null;
+    if (!streamUrl) {
+      for (const srcText of sourcesToScan) {
+        const m3u8Match = srcText.match(/sources:\s*\[\s*\{\s*file:\s*["']([^"']+\.m3u8[^"']*)["']/i) ||
+                          srcText.match(/file:\s*["']([^"']+\.m3u8[^"']*)["']/i) ||
+                          srcText.match(/["'](https?:\/\/[^"'\s\\]+\.m3u8[^"'\s\\]*)["']/i);
+        if (m3u8Match) {
+          streamUrl = m3u8Match[1].replace(/\\\//g, '/');
+          break;
+        }
+      }
+    }
+    if (!streamUrl) return null;
 
     // Extract subtitles if present
     const subs = [];
-    const subMatches = unpacked.matchAll(/"(https?:\/\/[^"]+\.vtt)"/gi);
-    for (const sm of subMatches) {
-      const subUrl = sm[1];
-      const lang = subUrl.substring(subUrl.lastIndexOf('_') + 1).replace('.vtt', '');
-      subs.push({ lang, url: subUrl });
+    const seenSubs = new Set();
+    for (const srcText of sourcesToScan) {
+      for (const sm of srcText.matchAll(/"(https?:\/\/[^"]+\.vtt)"/gi)) {
+        const subUrl = sm[1].replace(/\\\//g, '/');
+        if (seenSubs.has(subUrl)) continue;
+        seenSubs.add(subUrl);
+        const lang = subUrl.substring(subUrl.lastIndexOf('_') + 1).replace('.vtt', '');
+        subs.push({ lang, url: subUrl });
+      }
+    }
+
+    const embedOrigin = new URL(embedUrl).origin;
+    const outHeaders = {
+      'User-Agent': USER_AGENT,
+      'Referer': `${embedOrigin}/`,
+      'Origin': embedOrigin
+    };
+    if (xvsCredMatch) {
+      outHeaders['X-XVS-Playback'] = xvsCredMatch[1];
     }
 
     return {
       url: streamUrl,
       quality: '1080p',
       format: 'hls',
-      headers: {
-        'User-Agent': USER_AGENT,
-        'Referer': 'https://vimeos.net/'
-      },
+      headers: outHeaders,
       subtitles: subs
     };
   } catch (err) {

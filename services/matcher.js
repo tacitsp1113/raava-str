@@ -12,6 +12,26 @@ const WEB_NOISE_WORDS = new Set([
 ]);
 
 const ROMAN_SEQUELS = new Set(['ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x']);
+const SEQUEL_WORD_MAP = {
+  dos: '2', two: '2', ii: '2',
+  tres: '3', three: '3', iii: '3',
+  cuatro: '4', four: '4', iv: '4',
+  cinco: '5', five: '5', v: '5',
+  seis: '6', six: '6', vi: '6'
+};
+
+/**
+ * Normaliza palabras numéricas de secuela (ej. "Parte dos" / "Part Two" -> "2")
+ */
+function canonicalizeSequels(cleanedStr) {
+  if (!cleanedStr || typeof cleanedStr !== 'string') return '';
+  let out = cleanedStr.replace(/\b(?:parte|part)\s+(dos|two|tres|three|cuatro|four|cinco|five|seis|six|ii|iii|iv|v|vi|[2-9])\b/g, '$1');
+  return out
+    .split(' ')
+    .filter(Boolean)
+    .map(t => SEQUEL_WORD_MAP[t] || t)
+    .join(' ');
+}
 
 /**
  * Extrae de forma universal la temporada y el episodio a partir de textos o URLs
@@ -140,17 +160,20 @@ function detectItemType(item, itemHref) {
 function scoreTitlePair(candCleaned, targetCleaned, candYear, targetYear, targetAllTokens) {
   if (!candCleaned || !targetCleaned) return -1;
 
-  if (candCleaned === targetCleaned) {
+  const candNorm = canonicalizeSequels(candCleaned);
+  const targetNorm = canonicalizeSequels(targetCleaned);
+
+  if (candNorm === targetNorm) {
     return 100;
   }
 
-  const candTokens = getSignificantTokens(candCleaned);
-  const targetTokens = getSignificantTokens(targetCleaned);
+  const candTokens = getSignificantTokens(candNorm);
+  const targetTokens = getSignificantTokens(targetNorm);
   if (candTokens.length === 0 || targetTokens.length === 0) return -1;
 
   // Verificar números de secuela o año dentro del título (ej. 2, 3, 2049, 2099, II)
-  const candSeq = getSequelTokens(candCleaned);
-  const targetSeqSet = new Set(getSequelTokens(targetCleaned));
+  const candSeq = getSequelTokens(candNorm);
+  const targetSeqSet = new Set(getSequelTokens(targetNorm));
   for (const num of candSeq) {
     if (targetSeqSet.has(num) || targetAllTokens.has(num)) continue;
     // Si el número coincide con el año de lanzamiento del candidato o del objetivo, no es secuela conflictiva
@@ -206,8 +229,8 @@ function scoreTitlePair(candCleaned, targetCleaned, candYear, targetYear, target
 function rankCandidates(candidates, media, isSeries = false) {
   if (!Array.isArray(candidates) || candidates.length === 0) return [];
 
-  const targetClean = media.cleanTitle || cleanTitle(media.title || '');
-  const targetOriginalClean = media.cleanOriginalTitle || cleanTitle(media.originalTitle || '');
+  const targetClean = canonicalizeSequels(media.cleanTitle || cleanTitle(media.title || ''));
+  const targetOriginalClean = canonicalizeSequels(media.cleanOriginalTitle || cleanTitle(media.originalTitle || ''));
   const targetYear = media.year ? parseInt(media.year, 10) : null;
 
   const targetAllTokens = new Set([
@@ -216,6 +239,10 @@ function rankCandidates(candidates, media, isSeries = false) {
   ]);
 
   const targetTitles = [targetClean, targetOriginalClean].filter(Boolean);
+  const minTargetSigLen = targetTitles.length > 0
+    ? Math.max(...targetTitles.map(t => getSignificantTokens(t).length))
+    : 0;
+  const targetSeqUnion = new Set(targetTitles.flatMap(t => getSequelTokens(t)));
   const scored = [];
 
   for (const item of candidates) {
@@ -270,6 +297,20 @@ function rankCandidates(candidates, media, isSeries = false) {
       for (const tTitle of targetTitles) {
         const s = scoreTitlePair(cTitle, tTitle, itemYear, targetYear, targetAllTokens);
         if (s > bestTitleScore) bestTitleScore = s;
+      }
+      // Soporte controlado para títulos híbridos ES/EN (ej. "Dune: Parte dos" vs "Duna: Parte dos" / "Dune: Part Two")
+      if (bestTitleScore < 45 && targetTitles.length > 1) {
+        const cNorm = canonicalizeSequels(cTitle);
+        const cTokens = getSignificantTokens(cNorm);
+        const cSeq = getSequelTokens(cNorm);
+        const seqOk = cSeq.every(n => targetSeqUnion.has(n) || targetAllTokens.has(n) || (itemYear && n === String(itemYear)) || (targetYear && n === String(targetYear)))
+          && [...targetSeqUnion].every(tNum => cSeq.includes(tNum) || tNum === String(targetYear));
+        if (seqOk && cTokens.length >= Math.max(2, minTargetSigLen)) {
+          const allInUnion = cTokens.every(tok => targetAllTokens.has(tok));
+          if (allInUnion) {
+            bestTitleScore = Math.max(bestTitleScore, 80);
+          }
+        }
       }
     }
 

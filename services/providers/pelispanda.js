@@ -46,59 +46,8 @@ var require_vimeos = __commonJS({
     }
     async function k(url) {
       try {
-        let embedUrl = url;
-        if (!embedUrl.includes('/embed-') && embedUrl.includes('vimeos.net/')) {
-          const id = embedUrl.substring(embedUrl.lastIndexOf('/') + 1);
-          embedUrl = `https://vimeos.net/embed-${id}`;
-        }
-
-        // 1. Intento directo ultra-rápido (nativo sin intermediarios)
-        try {
-          console.log(`[Vimeos] Resolviendo directo: ${embedUrl}`);
-          const directRes = await fetch(embedUrl, {
-            headers: {
-              "User-Agent": UA2,
-              "Referer": "https://pelispanda.org/"
-            },
-            redirect: "follow"
-          });
-          if (directRes.ok) {
-            const html = await directRes.text();
-            const packMatch = html.match(/eval\(function\(p,a,c,k,e,[dr]\)\{[\s\S]+?\}\('([\s\S]+?)',\s*(\d+),\s*\d+,\s*'([\s\S]+?)'\.split\('\|'\)/);
-            if (packMatch) {
-              const unpacked = unpackJS(packMatch[1], parseInt(packMatch[2]), packMatch[3].split("|"));
-              const fileMatch = unpacked.match(/file\s*:\s*["']([^"']+)["']/i);
-              if (fileMatch && fileMatch[1]) {
-                const streamUrl = fileMatch[1];
-                console.log(`[Vimeos] URL directa: ${streamUrl.substring(0, 80)}...`);
-                return { url: streamUrl, quality: "1080p", headers: { "User-Agent": UA2, Referer: "https://vimeos.net/" } };
-              }
-            }
-          }
-        } catch (directErr) {
-          console.log(`[Vimeos] Fallo intento directo, probando GAS: ${directErr.message}`);
-        }
-
-        // 2. Fallback al colchón privado propio de Google Apps Script
-        console.log(`[Vimeos] Resolviendo a través de Colchón Privado Google Apps Script: ${url}`);
-        const gasUrl = "https://script.google.com/macros/s/AKfycbxQMdtoQ5ys6hFdMjPHftpkPzNpQSv2HBu768zdamoYZmQpj4gWIs-YZx7-i-I0RrL4/exec?url=" + encodeURIComponent(url);
-        const res = await fetch(gasUrl, {
-          redirect: "follow"
-        });
-        if (!res.ok)
-          return null;
-        const html = await res.text();
-        const packMatch = html.match(/eval\(function\(p,a,c,k,e,[dr]\)\{[\s\S]+?\}\('([\s\S]+?)',\s*(\d+),\s*\d+,\s*'([\s\S]+?)'\.split\('\|'\)/);
-        if (!packMatch)
-          return null;
-        const unpacked = unpackJS(packMatch[1], parseInt(packMatch[2]), packMatch[3].split("|"));
-        const fileMatch = unpacked.match(/file\s*:\s*["']([^"']+)["']/i);
-        if (!fileMatch)
-          return null;
-        const streamUrl = fileMatch[1];
-        console.log(`[Vimeos] URL: ${streamUrl.substring(0, 80)}...`);
-        const headers = { "User-Agent": UA2, Referer: "https://vimeos.net/" };
-        return { url: streamUrl, quality: "1080p", headers };
+        const { resolveVimeos } = require("../extractors/vimeos");
+        return await resolveVimeos(url, "https://pelispanda.org/");
       } catch (err) {
         console.log(`[Vimeos] Error: ${err.message}`);
         return null;
