@@ -1,6 +1,7 @@
 const axios = require('axios');
 const crypto = require('crypto');
 const { addLog } = require('../logger');
+const { detectHlsQuality } = require('./validator');
 
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const DEFAULT_NOISE_PATTERNS = ['@$', '^^', '~@', '%?', '*~', '!!', '#&'];
@@ -291,6 +292,20 @@ function extractStreamFromVoeHtml(html, currentUrl, refererUrl) {
   return null;
 }
 
+async function buildVoeStreamPayload(directUrl, currentUrl) {
+  const headers = {
+    'User-Agent': USER_AGENT,
+    'Referer': currentUrl
+  };
+  const quality = (directUrl.includes('.m3u8') ? await detectHlsQuality(directUrl, headers, 1600) : null) || '720p';
+  return {
+    url: directUrl,
+    quality,
+    server: 'VOE',
+    format: directUrl.includes('.m3u8') ? 'hls' : 'mp4',
+    headers
+  };
+}
 function buildMirrorFallbackUrls(url) {
   try {
     const u = new URL(url);
@@ -387,32 +402,14 @@ async function resolveSingleVoeUrl(url, referer = null) {
         addLog('success', 'VOE', `Decodificado con éxito: ${directUrl.slice(0, 60)}...`);
         return {
           blocked: false,
-          stream: {
-            url: directUrl,
-            quality: '1080p',
-            server: 'VOE',
-            format: directUrl.includes('.m3u8') ? 'hls' : 'mp4',
-            headers: {
-              'User-Agent': USER_AGENT,
-              'Referer': currentUrl
-            }
-          }
+          stream: await buildVoeStreamPayload(directUrl, currentUrl)
         };
       }
     } else if (extracted && extracted.type === 'direct') {
       addLog('success', 'VOE', `Enlace directo encontrado en HTML: ${extracted.directUrl.slice(0, 60)}...`);
       return {
         blocked: false,
-        stream: {
-          url: extracted.directUrl,
-          quality: '1080p',
-          server: 'VOE',
-          format: extracted.directUrl.includes('.m3u8') ? 'hls' : 'mp4',
-          headers: {
-            'User-Agent': USER_AGENT,
-            'Referer': currentUrl
-          }
-        }
+        stream: await buildVoeStreamPayload(extracted.directUrl, currentUrl)
       };
     }
 

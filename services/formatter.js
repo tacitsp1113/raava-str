@@ -18,7 +18,31 @@ function normalizeQuality(rawQuality = '') {
   if (q.includes('1080')) return '1080p';
   if (q.includes('720')) return '720p';
   if (q.includes('480') || q.includes('sd')) return '480p';
+  if (q.includes('360')) return '360p';
   return '1080p';
+}
+
+/**
+ * Updates a stream's qualityKey and title header badge to match an inspected real quality.
+ */
+function updateStreamQualityBadge(stream, realQuality) {
+  if (!stream || !realQuality) return stream;
+  const qKey = normalizeQuality(realQuality);
+  const qBadge = qKey.toUpperCase();
+  const codec = qKey === '4k' ? 'HEVC · HDR' : 'H.264 · SDR';
+  stream.qualityKey = qKey;
+
+  if (stream.title) {
+    const lines = String(stream.title).split('\n');
+    const srvMatch = lines[0].match(/·\s*(?:HEVC\s*·\s*HDR|H\.264\s*·\s*SDR)\s*·\s*(.+)$/i);
+    if (srvMatch) {
+      lines[0] = `🎬 ${qBadge} · ${codec} · ${srvMatch[1].trim()}`;
+    } else {
+      lines[0] = lines[0].replace(/\b(?:4K|2160P|1080P|720P|480P|360P)\b/i, qBadge);
+    }
+    stream.title = lines.join('\n');
+  }
+  return stream;
 }
 
 /**
@@ -154,6 +178,7 @@ function appendProviderAcronyms(stream, extraProviders = []) {
 module.exports = {
   buildStreamObject,
   normalizeQuality,
+  updateStreamQualityBadge,
   formatLanguage,
   getProviderAcronym,
   appendProviderAcronyms,

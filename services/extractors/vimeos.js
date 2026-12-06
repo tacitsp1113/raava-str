@@ -1,4 +1,13 @@
 const axios = require('axios');
+const { detectHlsQuality } = require('./validator');
+
+function inferVimeosUrlQuality(url) {
+  const s = String(url || '').toLowerCase();
+  if (/(?:,|_)x(?:,|_|\.|\/)/.test(s) || /(?:,|_)o(?:,|_|\.|\/)/.test(s)) return '1080p';
+  if (/(?:,|_)h(?:,|_|\.|\/)/.test(s)) return '720p';
+  if (/(?:,|_)n(?:,|_|\.|\/)/.test(s)) return '480p';
+  return '720p';
+}
 
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
@@ -147,9 +156,11 @@ async function resolveVimeos(url, referer = 'https://vimeos.net/') {
       outHeaders['X-XVS-Playback'] = xvsCredMatch[1];
     }
 
+    const detectedQuality = (await detectHlsQuality(streamUrl, outHeaders, 1600)) || inferVimeosUrlQuality(streamUrl);
+
     return {
       url: streamUrl,
-      quality: '1080p',
+      quality: detectedQuality,
       format: 'hls',
       headers: outHeaders,
       subtitles: subs

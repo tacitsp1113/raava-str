@@ -10,9 +10,10 @@ const { getPelisplusStreams } = require('./services/providers/pelisplus');
 const { getHackstoreStreams } = require('./services/providers/hackstore');
 const { getTioanimeStreams } = require('./services/providers/tioanime');
 const { getStreams: getRepelisHDStreams } = require('./services/providers/repelishd');
-const { appendProviderAcronyms } = require('./services/formatter');
+const { appendProviderAcronyms, updateStreamQualityBadge } = require('./services/formatter');
 const { addLog } = require('./services/logger');
 const { isVoeServerUrl } = require('./services/extractors/voe');
+const { detectHlsQuality } = require('./services/extractors/validator');
 
 const DEFAULT_RENDER_TOP = [
   'pelispanda',
@@ -249,6 +250,7 @@ async function resolveStreams(type, id, rawConfig, isVercel = false) {
       }
     }
 
+    await enrichRealStreamQualities(collectedStreams);
     const finalStreams = processAndFilterStreams(collectedStreams, config, isSeries, isVercelEffective);
     const totalMs = Date.now() - reqStart;
 
@@ -377,6 +379,24 @@ function buildWebTasks(media, season, episode, isSeries, isAnime, config) {
   }
 
   return providerTasks;
+}
+
+/**
+ * Verifica en paralelo la resolución real (#EXT-X-STREAM-INF RESOLUTION) de todos los streams HLS (.m3u8)
+ */
+async function enrichRealStreamQualities(streams) {
+  if (!Array.isArray(streams) || streams.length === 0) return;
+  const PAUSED_RE = /streamwish|vidhide|fastream|dropload|dropcdn|dr0pstream|superplayer|supercdn|doodstream|dood\./i;
+
+  await Promise.allSettled(streams.map(async (s) => {
+    if (!s || !s.url || !s.url.includes('.m3u8')) return;
+    if (PAUSED_RE.test(s.url) || PAUSED_RE.test(s.server || '')) return;
+    const hdrs = s.headers || s.behaviorHints?.proxyHeaders?.request || {};
+    const realQ = await detectHlsQuality(s.url, hdrs, 1400);
+    if (realQ) {
+      updateStreamQualityBadge(s, realQ);
+    }
+  }));
 }
 
 /**
