@@ -17,18 +17,15 @@ const DEFAULT_RENDER_TOP = [
   'pelispanda',
   'cinecalidad',
   'cuevana',
-  'repelishd',
-  'hackstore',
-  // 'pelisplus',   // Comentado del TOP: usa embed69 (VidHide/StreamWish con IP-lock en Render; útil en Oracle o plugin local Nuvio)
-  'allcalidad',
-  'moviebox',
-  'allpeliculasse',
-  // 'pelispedia',  // Comentado del TOP: sus enlaces usan servidores pausados/IP-lock en Render (reactivar con proxy Oracle)
-  // 'seriesmetro', // Comentado del TOP: usa Fastream con IP-lock en Render (reactivar con proxy Oracle)
   'lamovie',
-  'peliculasflix',
-  'pelisgo',
-  'seriesflix'
+  'serieslan',
+  'hackstore',
+  'repelishd',
+  'seriesflix',
+  'moviebox',
+  'areshd',
+  'lacartoons',
+  'tioanime'
 ];
 
 const DEFAULT_VERCEL_TOP = [
@@ -84,11 +81,12 @@ function capProvidersList(list, isVercel = false) {
   const defaultList = isVercelEffective ? DEFAULT_VERCEL_TOP : DEFAULT_RENDER_TOP;
   if (!Array.isArray(list) || list.length === 0) return [...defaultList];
 
-  // 1. Descartar scrapers de torrents, nombres muertos y obsoletos
+  // 1. Descartar scrapers de torrents, dominios caídos y obsoletos
   const DEAD_OR_TORRENTS = new Set([
     '4khdhub', 'uhdmovies', 'hdhub4u', 'showbox', 'videasy', 'vidfast', 'vidlink',
     'cuevana3', 'cuevana8', 'cuevanabiz',
-    'areadocumental', 'documaniatv', 'sololatino', 'embed69'
+    'areadocumental', 'documaniatv', 'sololatino', 'embed69',
+    'peliculasflix', 'pelisgo'
   ]);
   const cleaned = list.filter(p => p && !DEAD_OR_TORRENTS.has(p));
 

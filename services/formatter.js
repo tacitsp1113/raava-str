@@ -107,7 +107,8 @@ const PROVIDER_ACRONYMS = {
   monoschinos: 'MC',
   henaojara: 'HJ',
   animeav1: 'AV',
-  moviebox: 'MB'
+  moviebox: 'MB',
+  serieslan: 'SL'
 };
 
 function getProviderAcronym(providerId = '') {

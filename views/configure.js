@@ -217,33 +217,36 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
 
 <script>
 const PROVEEDORES_LISTA = [
-  // 🎬 PELÍCULAS Y SERIES (STREAMING DIRECTO HTTPS - 100% SEGURO)
-  { id: 'pelispanda', nombre: 'PelisPanda (Vimeos)', grupo: 'peliculas' },
-  { id: 'cinecalidad', nombre: 'CineCalidad (Vimeos)', grupo: 'peliculas' },
-  { id: 'cuevana', nombre: 'Cuevana (Vimeos / StreamWish)', grupo: 'peliculas' },
-  { id: 'pelishax', nombre: 'PelisHax (StreamWish / VidHide)', grupo: 'peliculas' },
-  { id: 'allcalidad', nombre: 'AllCalidad (Vimeos)', grupo: 'peliculas' },
-  { id: 'moviebox', nombre: 'MovieBox', grupo: 'peliculas' },
-  { id: 'allpeliculasse', nombre: 'AllPeliculas (Vimeos)', grupo: 'peliculas' },
-  { id: 'pelispedia', nombre: 'PelisPedia', grupo: 'peliculas' },
-  { id: 'seriesmetro', nombre: 'SeriesMetro', grupo: 'peliculas' },
+  // 🎬 PELÍCULAS Y SERIES (ESTABLES EN RENDER)
+  { id: 'pelispanda', nombre: 'PelisPanda (Vimeos 1080p)', grupo: 'peliculas' },
+  { id: 'cinecalidad', nombre: 'CineCalidad (Vimeos 1080p)', grupo: 'peliculas' },
+  { id: 'cuevana', nombre: 'Cuevana (Vimeos 1080p)', grupo: 'peliculas' },
+  { id: 'lamovie', nombre: 'LaMovie (Vimeos 1080p)', grupo: 'peliculas' },
+  { id: 'serieslan', nombre: 'SeriesLan (Vimeos · TMDB Directo)', grupo: 'peliculas' },
   { id: 'hackstore', nombre: 'HackStore (Vimeos / Directo)', grupo: 'peliculas' },
-  { id: 'lamovie', nombre: 'LaMovie', grupo: 'peliculas' },
-  { id: 'pelisplus', nombre: 'PelisPlus', grupo: 'peliculas' },
-  { id: 'repelishd', nombre: 'RepelisHD (Ufoload / Latino)', grupo: 'peliculas' },
-  { id: 'gnula', nombre: 'Gnula (StreamWish)', grupo: 'peliculas' },
-  { id: 'seriesflix', nombre: 'SeriesFlix', grupo: 'peliculas' },
-  { id: 'pelisgo', nombre: 'PelisGo (Latino / Cast)', grupo: 'peliculas' },
-  { id: 'tioplus', nombre: 'TioPlus', grupo: 'peliculas' },
+  { id: 'repelishd', nombre: 'RepelisHD (Ufoload · Latino)', grupo: 'peliculas' },
+  { id: 'seriesflix', nombre: 'SeriesFlix (VOE · Series)', grupo: 'peliculas' },
+  { id: 'moviebox', nombre: 'MovieBox (Directo)', grupo: 'peliculas' },
+  { id: 'areshd', nombre: 'AresHD (Netu 720p)', grupo: 'peliculas' },
+
+  // ⚠️ LIMITADOS / BLOQUEADOS / CAÍDOS EN RENDER (útiles solo en Nuvio local o con proxy)
+  { id: 'pelispedia', nombre: 'PelisPedia (⚠️ Hosts IP-Lock en Render)', grupo: 'peliculas' },
+  { id: 'seriesmetro', nombre: 'SeriesMetro (⚠️ Hosts IP-Lock / Caído)', grupo: 'peliculas' },
+  { id: 'pelisplus', nombre: 'PelisPlus (⚠️ Embed69 IP-Lock en Render)', grupo: 'peliculas' },
+  { id: 'pelishax', nombre: 'PelisHax (⚠️ StreamWish/VidHide en Render)', grupo: 'peliculas' },
+  { id: 'gnula', nombre: 'Gnula (⚠️ StreamWish/VidHide en Render)', grupo: 'peliculas' },
+  { id: 'homecine', nombre: 'HomeCine (⚠️ Hosts pausados en Render)', grupo: 'peliculas' },
+  { id: 'allcalidad', nombre: 'AllCalidad (⚠️ Sin enlaces activos en Render)', grupo: 'peliculas' },
+  { id: 'allpeliculasse', nombre: 'AllPeliculas (⚠️ Sin enlaces activos en Render)', grupo: 'peliculas' },
+  { id: 'tioplus', nombre: 'TioPlus (⚠️ Sin resultados recientes)', grupo: 'peliculas' },
+  { id: 'unlimplay', nombre: 'UnlimPlay (⚠️ Sin embeds activos)', grupo: 'peliculas' },
+  { id: 'cinehdplus', nombre: 'CineHdPlus (⚠️ Timeout en Render)', grupo: 'peliculas' },
   { id: 'peliserieshoy', nombre: 'PelisSeriesHoy', grupo: 'peliculas' },
-  { id: 'peliculasflix', nombre: 'PeliculasFlix', grupo: 'peliculas' },
-  { id: 'homecine', nombre: 'HomeCine', grupo: 'peliculas' },
-  { id: 'areshd', nombre: 'AresHD', grupo: 'peliculas' },
-  { id: 'unlimplay', nombre: 'UnlimPlay', grupo: 'peliculas' },
-  { id: 'cinehdplus', nombre: 'CineHdPlus', grupo: 'peliculas' },
   { id: 'entrepeliculasyseries', nombre: 'EntrePeliculasYSeries', grupo: 'peliculas' },
   { id: 'vitaminagg', nombre: 'VitaminaGG', grupo: 'peliculas' },
   { id: 'vimeus', nombre: 'Vimeus', grupo: 'peliculas' },
+  { id: 'peliculasflix', nombre: 'PeliculasFlix (⚠️ Dominio caído)', grupo: 'peliculas' },
+  { id: 'pelisgo', nombre: 'PelisGo (⚠️ Dominio caído)', grupo: 'peliculas' },
 
   // ⛩️ ANIME (Audio Latino y Subtitulado)
   { id: 'latanime', nombre: 'LatAnime (Limpio Latino)', grupo: 'anime' },
@@ -297,19 +300,15 @@ const DEFAULT_RENDER_TOP = [
   'pelispanda',
   'cinecalidad',
   'cuevana',
-  'repelishd',
-  // 'pelishax',    // Comentado del TOP: usa StreamWish/VidHide con IP-lock en Render (reactivar con proxy Oracle)
-  'allcalidad',
-  'moviebox',
-  'allpeliculasse',
-  // 'pelispedia',  // Comentado del TOP: sus enlaces usan servidores pausados/IP-lock en Render (reactivar con proxy Oracle)
-  // 'seriesmetro', // Comentado del TOP: usa Fastream con IP-lock en Render (reactivar con proxy Oracle)
-  'hackstore',
   'lamovie',
-  // 'pelisplus',   // Comentado del TOP: usa embed69 (VidHide/StreamWish con IP-lock en Render)
-  'peliculasflix',
-  'pelisgo',
-  'seriesflix'
+  'serieslan',
+  'hackstore',
+  'repelishd',
+  'seriesflix',
+  'moviebox',
+  'areshd',
+  'lacartoons',
+  'tioanime'
 ];
 
 const DEFAULT_VERCEL_TOP = [
@@ -363,6 +362,20 @@ if (!Array.isArray(config.proveedores)) {
   else config.proveedores = [...DEFAULT_ACTIVE_TOP];
 }
 config.providers = config.proveedores;
+if (!IS_VERCEL && Array.isArray(config.proveedores)) {
+  const DOMINIOS_CAIDOS = new Set(['peliculasflix', 'pelisgo']);
+  const BLOQUEADOS_RENDER = new Set(['allcalidad', 'allpeliculasse', 'pelispedia', 'seriesmetro', 'pelisplus', 'peliculasflix', 'pelisgo']);
+  const limpiados = config.proveedores.filter(id => !DOMINIOS_CAIDOS.has(id));
+  const eraTopViejo = !limpiados.includes('serieslan') && limpiados.some(id => BLOQUEADOS_RENDER.has(id));
+  if (eraTopViejo) {
+    config.proveedores = [...DEFAULT_ACTIVE_TOP];
+    config.providers = config.proveedores;
+    try { localStorage.setItem('tacit_config', JSON.stringify(config)); } catch (_) {}
+  } else if (limpiados.length !== config.proveedores.length) {
+    config.proveedores = limpiados;
+    config.providers = config.proveedores;
+  }
+}
 if (typeof config.filtrarMuertos !== 'boolean') config.filtrarMuertos = true;
 
 const $ = (id) => document.getElementById(id);
@@ -429,7 +442,7 @@ const ACRONIMOS = {
   lamovie: 'LM', pelisplus: 'PL', lacartoons: 'LC', tioanime: 'TA', allpeliculasse: 'AP',
   doramasflix: 'DF', doramasyt: 'DY', mundodonghua: 'MD', reydonghua: 'RD', donghualife: 'DL',
   jkanime: 'JK', latanime: 'LA', katanime: 'KA', animejl: 'AJ', monoschinos: 'MC',
-  henaojara: 'HJ', animeav1: 'AV', moviebox: 'MB'
+  henaojara: 'HJ', animeav1: 'AV', moviebox: 'MB', serieslan: 'SL'
 };
 
 function pintarFuentes() {

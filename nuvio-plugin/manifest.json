@@ -97,6 +97,38 @@
       "contentLanguage": [
         "es"
       ]
+    },
+    {
+      "id": "pelisforte",
+      "name": "PelisForte",
+      "description": "Peliculas y series en Latino y Subtitulado desde PelisForte (OK.RU / OKHD), sin Castellano.",
+      "version": "1.0.0",
+      "author": "TACIT",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/pelisforte.js",
+      "enabled": true,
+      "contentLanguage": [
+        "es"
+      ]
+    },
+    {
+      "id": "serieslan",
+      "name": "SeriesLan",
+      "description": "Series, anime y peliculas en Latino desde SeriesLan (Vimeos 1080p por TMDB directo).",
+      "version": "1.0.0",
+      "author": "TACIT",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/serieslan.js",
+      "enabled": true,
+      "contentLanguage": [
+        "es"
+      ]
     }
   ]
 }

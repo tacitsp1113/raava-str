@@ -525,6 +525,22 @@
       "contentLanguage": [
         "es"
       ]
+    },
+    {
+      "id": "serieslan",
+      "name": "SeriesLan",
+      "description": "Series, anime y peliculas en Latino desde SeriesLan (Vimeos 1080p por TMDB).",
+      "version": "1.0.0",
+      "author": "TACIT",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "serieslan.js",
+      "enabled": true,
+      "contentLanguage": [
+        "es"
+      ]
     }
   ]
 }

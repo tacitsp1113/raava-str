@@ -41,7 +41,8 @@ const STATIC_PROVIDERS = {
   plutotv: () => require('./providers/plutotv'),
   gnula: () => require('./providers/gnula'),
   unlimplay: () => require('./providers/unlimplay'),
-  cinehdplus: () => require('./providers/cinehdplus')
+  cinehdplus: () => require('./providers/cinehdplus'),
+  serieslan: () => require('./providers/serieslan')
 };
 
 function getManifest() {
