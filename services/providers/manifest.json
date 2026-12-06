@@ -541,6 +541,37 @@
       "contentLanguage": [
         "es"
       ]
+    },
+    {
+      "id": "filmpalast",
+      "name": "Filmpalast",
+      "description": "Peliculas y series dobladas al aleman (GerDub) desde Filmpalast.to.",
+      "version": "1.0.0",
+      "author": "TACIT",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "filmpalast.js",
+      "enabled": true,
+      "contentLanguage": [
+        "de"
+      ]
+    },
+    {
+      "id": "hdfilme",
+      "name": "HDFilme",
+      "description": "Peliculas de estreno dobladas al aleman (GerDub) desde HD-Filme / DeVideoSRC.",
+      "version": "1.0.0",
+      "author": "TACIT",
+      "supportedTypes": [
+        "movie"
+      ],
+      "filename": "hdfilme.js",
+      "enabled": true,
+      "contentLanguage": [
+        "de"
+      ]
     }
   ]
 }

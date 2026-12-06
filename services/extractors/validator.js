@@ -58,7 +58,12 @@ const IP_LOCKED_DOMAINS = [
   'minochinos',
   'vibuxer',
   'careercoachingtips',
-  'zilla-networks'
+  'zilla-networks',
+  'superplayer',
+  'supercdn',
+  'dr0pstream',
+  'dropcdn',
+  'dropload'
 ];
 
 function isIpLockedServer(url) {

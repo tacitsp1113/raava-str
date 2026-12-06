@@ -51,7 +51,7 @@ const TOP_PROVIDERS = [
   ...DEFAULT_VERCEL_TOP
 ];
 
-const MAX_ACTIVE_PROVIDERS = 12;
+const MAX_ACTIVE_PROVIDERS = 14;
 
 const DEFAULT_CONFIG = {
   mode: 'scrapers',
@@ -61,6 +61,8 @@ const DEFAULT_CONFIG = {
   },
   qualities: ['4k', '1080p', '720p'],
   filtrarMuertos: true,
+  maxLatino: null,             // null = sin límite extra por idioma
+  maxAleman: null,             // null = sin límite extra por idioma
   maxWebStreamsPerProvider: 4, // Límite por sitio
   maxTotalWebStreams: 25       // Límite total web combinado
 };
@@ -118,6 +120,13 @@ function parseConfig(raw, isVercel = false) {
       parsed = JSON.parse(decodeURIComponent(raw));
     }
     const cfg = { ...fallback, ...parsed };
+    const normQuota = (v) => {
+      if (v === null || v === undefined || v === '') return null;
+      const n = parseInt(v, 10);
+      return Number.isFinite(n) && n >= 0 ? Math.min(25, n) : null;
+    };
+    cfg.maxLatino = normQuota(parsed.maxLatino);
+    cfg.maxAleman = normQuota(parsed.maxAleman);
 
     if (Array.isArray(cfg.providers)) {
       const capped = capProvidersList(cfg.providers, isVercelEffective);
@@ -168,7 +177,7 @@ async function resolveStreams(type, id, rawConfig, isVercel = false) {
   const isVercelEffective = Boolean(isVercel || process.env.VERCEL === '1');
   const config = parseConfig(rawConfig, isVercelEffective);
   const provKey = JSON.stringify(config.providers || {});
-  const cacheKey = `${provKey}:${config.maxTotalWebStreams}:${type}:${id}`;
+  const cacheKey = `${provKey}:${config.maxLatino}:${config.maxAleman}:${config.maxTotalWebStreams}:${type}:${id}`;
 
   const cached = getCachedStreams(cacheKey);
   if (cached) {
@@ -399,7 +408,7 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
     // Cuando se configure un proxy HLS re-streamer en Oracle, basta con vaciar
     // este arreglo o comentar los servidores para reactivarlos al 100%.
     // ========================================================
-    const SERVIDORES_PAUSADOS = ['streamwish', 'vidhide', 'fastream', 'dropload', 'dropcdn'];
+    const SERVIDORES_PAUSADOS = ['streamwish', 'vidhide', 'fastream', 'dropload', 'dropcdn', 'dr0pstream', 'superplayer', 'supercdn', 'doodstream', 'dood.'];
     const srvName = (s.server || '').toLowerCase();
     const titleLower = (s.title || '').toLowerCase();
     if (SERVIDORES_PAUSADOS.some(p => srvName.includes(p) || urlLower.includes(p) || titleLower.includes(p))) {
@@ -421,10 +430,15 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
     return idx === -1 ? 999 : idx;
   };
 
+  const isGermanStream = (s) => {
+    const text = `${s.language || ''} ${s.audio || ''} ${s.title || ''}`.toLowerCase();
+    return text.includes('deutsch') || /\bger\b|aleman|alemán/.test(text);
+  };
+
   const getLangRank = (s) => {
     const text = `${s.language || ''} ${s.audio || ''} ${s.title || ''}`.toLowerCase();
     if (text.includes('lat') || text.includes('mex') || text.includes('dual') || text.includes('multi')) return 3;
-    if (text.includes('cast') || text.includes('esp')) return 2;
+    if (isGermanStream(s) || text.includes('cast') || text.includes('esp')) return 2;
     return 1;
   };
 
@@ -483,13 +497,21 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
   }
   streams = deduplicatedStreams;
 
-  // D. Límites numéricos: por proveedor y total combinado
+  // D. Límites numéricos: por proveedor, por idioma (Latino / Alemán) y total combinado
   const maxPerProvider = Math.max(1, parseInt(config.maxWebStreamsPerProvider, 10) || 4);
   const maxTotalWeb = Math.max(1, parseInt(config.maxTotalWebStreams, 10) || 25);
+  const maxLat = (config.maxLatino !== null && config.maxLatino !== undefined && Number.isFinite(Number(config.maxLatino)))
+    ? Math.max(0, parseInt(config.maxLatino, 10))
+    : null;
+  const maxDe = (config.maxAleman !== null && config.maxAleman !== undefined && Number.isFinite(Number(config.maxAleman)))
+    ? Math.max(0, parseInt(config.maxAleman, 10))
+    : null;
 
   const providerCounts = {};
   const finalStreams = [];
   let totalCount = 0;
+  let latCount = 0;
+  let deCount = 0;
 
   for (const s of streams) {
     s.name = isVercel ? 'TACIT ANIME' : 'TACIT CINEMA';
@@ -502,6 +524,10 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
       s.title = s.title.replace(/\bVOE\b/g, 'VOE ⚠️ (Puede fallar)');
     }
 
+    const german = isGermanStream(s);
+    if (german && maxDe !== null && deCount >= maxDe) continue;
+    if (!german && maxLat !== null && latCount >= maxLat) continue;
+
     const prov = s.provider || 'web_other';
     providerCounts[prov] = (providerCounts[prov] || 0);
 
@@ -509,6 +535,8 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
       finalStreams.push(s);
       providerCounts[prov]++;
       totalCount++;
+      if (german) deCount++;
+      else latCount++;
     }
   }
 

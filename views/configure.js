@@ -135,7 +135,7 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
   <aside id="menu">
     <div class="marca"><img src="/logo.png" alt="TACIT STR"><b>TACIT STR</b></div>
     <button class="item activo" data-vista="inicio"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"></path><path d="M5 10v10h14V10"></path></svg></span>Inicio</button>
-    <button class="item" data-vista="fuentes"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></span>Sitios<span class="num" id="num-fuentes">12/12</span></button>
+    <button class="item" data-vista="fuentes"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></span>Sitios<span class="num" id="num-fuentes">12/14</span></button>
     <button class="item" data-vista="calidad"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M7 15V9l3 3 3-3v6M17 9v6"></path></svg></span>Calidad<span class="num" id="num-calidad">3</span></button>
     <div class="seccion-menu">Herramientas</div>
     <a class="item" href="/status" target="_blank"><span class="ico"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></span>Estado Servidores</a>
@@ -172,7 +172,8 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
           </div>
         </div>
         <div class="chips">
-          <span class="chip" data-ir="fuentes"><i></i><b id="chip-sitios">12 de 12 fuentes (⭐ Recomendadas)</b></span>
+          <span class="chip" data-ir="fuentes"><i></i><b id="chip-sitios">12 de 14 fuentes (⭐ Recomendadas)</b></span>
+          <span class="chip" data-ir="fuentes"><i></i><b id="chip-idiomas">🇲🇽 Latino: Todos · 🇩🇪 Alemán: Opcional</b></span>
           <span class="chip" data-ir="calidad"><i></i><b id="chip-calidades">4K · 1080P · 720P</b></span>
           <span class="chip" data-ir="calidad"><i></i><span id="chip-muertos">Links muertos ocultos</span></span>
         </div>
@@ -184,12 +185,30 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
 
       <!-- VISTA FUENTES / SITIOS -->
       <section class="vista" id="v-fuentes">
-        <div class="encabezado"><h1>Sitios</h1><p>Selecciona hasta 12 fuentes activas. El orden en el que las selecciones define su prioridad en Stremio (la fuente con Prioridad #1 aparecerá primero en tus resultados).</p></div>
-        <div class="aviso"><span>ⓘ</span><div>Todos los raspadores entregan streaming directo HTTPS bajo el nombre <b>${baseUrl.includes('vercel.app') ? 'TACIT ANIME' : 'TACIT CINEMA'}</b>, con audio Latino preferente. Las etiquetas grises <b>[PP]</b>, <b>[CC]</b>, <b>[HS]</b> son las siglas que verás en Stremio cuando dos o más sitios compartan el mismo video. Las insignias <b>Prioridad #N</b> indican tu orden de preferencia.</div></div>
+        <div class="encabezado"><h1>Sitios</h1><p>Selecciona hasta 14 fuentes activas entre Latino y Alemán. El orden en el que las selecciones define su prioridad en Stremio (la fuente con Prioridad #1 aparecerá primero en tus resultados).</p></div>
+        <div class="aviso"><span>ⓘ</span><div>Todos los raspadores entregan streaming directo HTTPS bajo el nombre <b>${baseUrl.includes('vercel.app') ? 'TACIT ANIME' : 'TACIT CINEMA'}</b>. El apartado <b>🇩🇪 Alemán (GerDub)</b> es opcional: no se activa solo a menos que tú lo elijas aquí abajo. Las insignias <b>Prioridad #N</b> indican tu orden de preferencia.</div></div>
+        <div class="tarjeta" id="cuotas-idioma">
+          <header style="margin-bottom:10px;">
+            <div>
+              <h3 style="margin-bottom:2px;">Cantidad de enlaces por idioma</h3>
+              <small style="color:var(--suave);">Elige cuántos resultados quieres recibir en Español Latino y cuántos en Alemán (cuando actives fuentes alemanas).</small>
+            </div>
+          </header>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:8px;">
+            <div>
+              <div style="font-size:13px;font-weight:700;margin-bottom:8px;">🇲🇽 Opciones en Latino</div>
+              <div class="opciones" id="cuota-latino"></div>
+            </div>
+            <div>
+              <div style="font-size:13px;font-weight:700;margin-bottom:8px;">🇩🇪 Opciones en Alemán (GerDub)</div>
+              <div class="opciones" id="cuota-aleman"></div>
+            </div>
+          </div>
+        </div>
         <div style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;align-items:center;">
-          <button class="btn btn-claro" id="btn-solo-top" style="font-size:13px;padding:8px 14px;">${baseUrl.includes('vercel.app') ? '⚡ Activar las fuentes TOP de Vercel' : '⭐ Activar las fuentes TOP de Render'}</button>
+          <button class="btn btn-claro" id="btn-solo-top" style="font-size:13px;padding:8px 14px;">${baseUrl.includes('vercel.app') ? '⚡ Activar las fuentes TOP de Vercel' : '⭐ Activar las fuentes TOP de Render (Latino)'}</button>
           <button class="btn btn-claro" id="btn-desactivar-todas" style="font-size:13px;padding:8px 14px;">Desactivar todas</button>
-          <span style="font-size:13px;color:var(--suave);margin-left:auto;" id="lbl-cupo">Cupo: <b>12 de 12</b></span>
+          <span style="font-size:13px;color:var(--suave);margin-left:auto;" id="lbl-cupo">Cupo: <b>12 de 14</b></span>
         </div>
         <div id="lista-fuentes"></div>
       </section>
@@ -272,11 +291,16 @@ const PROVEEDORES_LISTA = [
 
   // 🌐 ESPECIALES Y CANALES
   { id: 'plutotv', nombre: 'Pluto TV (Oficial)', grupo: 'especiales' },
-  { id: 'rcn', nombre: 'RCN Total (Colombia)', grupo: 'especiales' }
+  { id: 'rcn', nombre: 'RCN Total (Colombia)', grupo: 'especiales' },
+
+  // 🇩🇪 ALEMÁN (GerDub / Deutsch · Opcional)
+  { id: 'filmpalast', nombre: 'Filmpalast 🇩🇪 (Películas y Series · VOE)', grupo: 'aleman' },
+  { id: 'hdfilme', nombre: 'HDFilme 🇩🇪 (Películas de Estreno · VOE)', grupo: 'aleman' }
 ];
 
 const GRUPOS = {
-  peliculas: ['🎬 Películas y Series (Directo)', 'Cine, series y estrenos con streaming directo HTTPS'],
+  peliculas: ['🎬 Películas y Series (Latino)', 'Cine, series y estrenos en Español Latino con streaming directo HTTPS'],
+  aleman: ['🇩🇪 Alemán (GerDub / Deutsch)', 'Películas y series dobladas al alemán · Sin Cloudflare · Actívalos solo si quieres opciones en alemán'],
   anime: ['⛩️ Anime', 'Animación japonesa en audio latino y subtitulado'],
   caricaturas: ['📺 Caricaturas y retro', 'Series animadas clásicas de TV'],
   doramas: ['🎭 Doramas', 'Dramas asiáticos'],
@@ -328,12 +352,14 @@ const DEFAULT_VERCEL_TOP = [
 
 const DEFAULT_ACTIVE_TOP = IS_VERCEL ? [...DEFAULT_VERCEL_TOP] : [...DEFAULT_RENDER_TOP];
 
-const MAX_FUENTES = 12;
+const MAX_FUENTES = 14;
 
 const DEFAULT_CONFIG = {
   proveedores: [...DEFAULT_ACTIVE_TOP],
   calidades: ['4k', '1080p', '720p'],
-  filtrarMuertos: true
+  filtrarMuertos: true,
+  maxLatino: null,
+  maxAleman: null
 };
 
 let config = { ...DEFAULT_CONFIG };
@@ -377,6 +403,9 @@ if (!IS_VERCEL && Array.isArray(config.proveedores)) {
   }
 }
 if (typeof config.filtrarMuertos !== 'boolean') config.filtrarMuertos = true;
+const normCuota = (v) => (v === null || v === undefined || v === '' ? null : (Number.isFinite(parseInt(v, 10)) && parseInt(v, 10) >= 0 ? parseInt(v, 10) : null));
+config.maxLatino = normCuota(config.maxLatino);
+config.maxAleman = normCuota(config.maxAleman);
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -403,6 +432,8 @@ function generarUrlManifest() {
     qualities: config.calidades,
     filtrarMuertos: Boolean(config.filtrarMuertos)
   };
+  if (config.maxLatino !== null && config.maxLatino !== undefined) payload.maxLatino = config.maxLatino;
+  if (config.maxAleman !== null && config.maxAleman !== undefined) payload.maxAleman = config.maxAleman;
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
   return BASE_URL + '/' + b64 + '/manifest.json';
 }
@@ -415,6 +446,12 @@ function pintarResumen() {
   $('num-fuentes').textContent = n + '/' + MAX_FUENTES;
   $('num-calidad').textContent = config.calidades.length;
   $('chip-sitios').textContent = n + ' de ' + MAX_FUENTES + ' fuentes' + (esDefault ? ' (⭐ Recomendadas)' : '');
+  if ($('chip-idiomas')) {
+    const lblDeAct = current.filter(id => id === 'filmpalast' || id === 'hdfilme').length;
+    const txtLat = config.maxLatino === null ? 'Todos' : (config.maxLatino === 0 ? 'Oculto' : 'Máx. ' + config.maxLatino);
+    const txtDe = !lblDeAct ? 'Desactivado' : (config.maxAleman === null ? 'Todos (' + lblDeAct + ' fuentes)' : (config.maxAleman === 0 ? 'Oculto' : 'Máx. ' + config.maxAleman));
+    $('chip-idiomas').textContent = '🇲🇽 Latino: ' + txtLat + ' · 🇩🇪 Alemán: ' + txtDe;
+  }
   if ($('lbl-cupo')) {
     $('lbl-cupo').innerHTML = 'Cupo: <b>' + n + ' de ' + MAX_FUENTES + '</b>' + (n >= MAX_FUENTES ? ' <span style="color:#38bdf8;">(Lleno)</span>' : '');
   }
@@ -442,8 +479,44 @@ const ACRONIMOS = {
   lamovie: 'LM', pelisplus: 'PL', lacartoons: 'LC', tioanime: 'TA', allpeliculasse: 'AP',
   doramasflix: 'DF', doramasyt: 'DY', mundodonghua: 'MD', reydonghua: 'RD', donghualife: 'DL',
   jkanime: 'JK', latanime: 'LA', katanime: 'KA', animejl: 'AJ', monoschinos: 'MC',
-  henaojara: 'HJ', animeav1: 'AV', moviebox: 'MB', serieslan: 'SL'
+  henaojara: 'HJ', animeav1: 'AV', moviebox: 'MB', serieslan: 'SL',
+  filmpalast: 'FP', hdfilme: 'HF'
 };
+
+const OPCIONES_CUOTA = [
+  [null, 'Todos'],
+  [1, '1'],
+  [2, '2'],
+  [3, '3'],
+  [5, '5'],
+  [0, '0 (Ocultar)']
+];
+
+function pintarCuotasIdioma() {
+  const draw = (elId, val, campo) => {
+    const el = $(elId);
+    if (!el) return;
+    el.innerHTML = OPCIONES_CUOTA.map(([v, txt]) => {
+      const on = val === v;
+      return '<div class="opcion ' + (on ? 'on' : '') + '" data-cuota="' + campo + '" data-val="' + (v === null ? 'all' : v) + '">' + CHECK + esc(txt) + '</div>';
+    }).join('');
+  };
+  draw('cuota-latino', config.maxLatino, 'maxLatino');
+  draw('cuota-aleman', config.maxAleman, 'maxAleman');
+}
+
+const elCuotas = $('cuotas-idioma');
+if (elCuotas) {
+  elCuotas.addEventListener('click', (e) => {
+    const op = e.target.closest('[data-cuota]');
+    if (!op) return;
+    const campo = op.dataset.cuota;
+    const raw = op.dataset.val;
+    config[campo] = raw === 'all' ? null : parseInt(raw, 10);
+    pintarCuotasIdioma();
+    guardar();
+  });
+}
 
 function pintarFuentes() {
   const actArray = activos();
@@ -506,7 +579,7 @@ $('lista-fuentes').addEventListener('click', (e) => {
   const ninguno = e.target.dataset.ninguno;
   if (top) {
     const topIds = new Set(DEFAULT_ACTIVE_TOP);
-    const grupoProvs = PROVEEDORES_LISTA.filter(p => p.grupo === top && topIds.has(p.id));
+    const grupoProvs = PROVEEDORES_LISTA.filter(p => p.grupo === top && (top === 'aleman' || topIds.has(p.id)));
     const act = new Set(activos());
     let agregados = 0;
     grupoProvs.forEach(p => {
@@ -629,6 +702,7 @@ $('instalar-web').addEventListener('click', (e) => {
 });
 
 // Iniciar interfaz
+pintarCuotasIdioma();
 pintarFuentes();
 pintarCalidades();
 pintarResumen();

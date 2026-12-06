@@ -42,7 +42,9 @@ const STATIC_PROVIDERS = {
   gnula: () => require('./providers/gnula'),
   unlimplay: () => require('./providers/unlimplay'),
   cinehdplus: () => require('./providers/cinehdplus'),
-  serieslan: () => require('./providers/serieslan')
+  serieslan: () => require('./providers/serieslan'),
+  filmpalast: () => require('./providers/filmpalast'),
+  hdfilme: () => require('./providers/hdfilme')
 };
 
 function getManifest() {
@@ -175,7 +177,7 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
           // NOTA PARA EL FUTURO (Oracle Cloud Free Tier / VPS):
           // Con proxy HLS re-streamer en Oracle Cloud (10 TB gratis), descomentar para reactivar.
           // ========================================================
-          const SERVIDORES_PAUSADOS = ['streamwish', 'vidhide', 'fastream', 'dropload', 'dropcdn'];
+          const SERVIDORES_PAUSADOS = ['streamwish', 'vidhide', 'fastream', 'dropload', 'dropcdn', 'dr0pstream', 'superplayer', 'supercdn', 'doodstream', 'dood.'];
           if (SERVIDORES_PAUSADOS.some(p => urlLower.includes(p))) {
             pausedSkipped++;
             continue;

@@ -53,15 +53,24 @@ function voeDecode(encoded, patternsRaw) {
 
 const { addLog } = require('../logger');
 
-let voeBlockedUntil = 0;
+const blockedByHost = new Map();
+
+function getHostKey(url) {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch (_) {
+    return 'voe';
+  }
+}
 
 /**
  * Resolves a VOE (voe.sx or mirrors) embed URL to direct m3u8 or mp4
  */
 async function resolveVoe(url) {
   if (!url || typeof url !== 'string') return null;
-  if (Date.now() < voeBlockedUntil) {
-    return null; // En cooldown temporal si Cloudflare bloqueó recientemente
+  const hostKey = getHostKey(url);
+  if (Date.now() < (blockedByHost.get(hostKey) || 0)) {
+    return null; // En cooldown temporal por host si Cloudflare bloqueó recientemente
   }
   try {
     addLog('info', 'VOE', `Iniciando resolución VOE: ${url}`);
@@ -156,8 +165,8 @@ async function resolveVoe(url) {
     return null;
   } catch (err) {
     if (err.response?.status === 403) {
-      voeBlockedUntil = Date.now() + 60000; // 1 minuto de cooldown para no bloquear llamadas paralelas
-      addLog('warn', 'VOE', `VOE bloqueado (Cloudflare 403). Omitiendo espejos VOE.`);
+      blockedByHost.set(hostKey, Date.now() + 60000); // 1 minuto de cooldown por host para no bloquear otros espejos
+      addLog('warn', 'VOE', `VOE bloqueado en ${hostKey} (Cloudflare 403).`);
     } else {
       addLog('error', 'VOE', `Fallo al resolver ${url}: ${err.message}`);
     }

@@ -5,6 +5,7 @@
 
 function formatLanguage(lang = '') {
   const l = (lang || '').toLowerCase();
+  if (l.includes('deu') || l.includes('ger') || l.includes('alem')) return '🇩🇪 Deutsch';
   if (l.includes('lat') || l.includes('mex') || l.includes('dual')) return '🇲🇽 Español Latino';
   if (l.includes('cast') || l.includes('esp')) return '🇪🇸 Castellano';
   if (l.includes('sub') || l.includes('vose') || l.includes('eng') || l.includes('ing')) return '🌐 Subtitulado';
@@ -108,7 +109,9 @@ const PROVIDER_ACRONYMS = {
   henaojara: 'HJ',
   animeav1: 'AV',
   moviebox: 'MB',
-  serieslan: 'SL'
+  serieslan: 'SL',
+  filmpalast: 'FP',
+  hdfilme: 'HF'
 };
 
 function getProviderAcronym(providerId = '') {
