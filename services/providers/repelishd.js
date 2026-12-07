@@ -77,6 +77,58 @@ async function searchRepelisHD(query) {
   }
 }
 
+function parsePlaylistLangCandidates(html) {
+  const out = [];
+  const plMatch = String(html || '').match(/var\s+playlist_lang\s*=\s*(\{[\s\S]*?\});/);
+  if (!plMatch) return out;
+  try {
+    const pl = JSON.parse(plMatch[1]);
+    const links = pl.links || {};
+    for (const [langKey, embedId] of Object.entries(links)) {
+      if (!embedId) continue;
+      let language = 'latino';
+      if (langKey.includes('espanol') || langKey.includes('cast')) {
+        language = 'castellano';
+      } else if (langKey.includes('sub')) {
+        language = 'subtitulado';
+      }
+      out.push({ url: embedId, language });
+    }
+  } catch (_) {}
+  return out;
+}
+
+async function resolveUfoloadCandidates(candidates, refererUrl, season = null, episode = null) {
+  if (!Array.isArray(candidates) || candidates.length === 0) return [];
+  const settled = await Promise.allSettled(candidates.map(async (cand) => {
+    const rawUrl = String(cand.url || '').trim();
+    if (!rawUrl) return null;
+    if (rawUrl.startsWith('http') && !rawUrl.includes('andromedans')) return null;
+
+    const resolved = await resolveUfoload(rawUrl, refererUrl);
+    if (!resolved || !resolved.url) return null;
+
+    const isAlive = await isStreamAlive(resolved.url, resolved.headers);
+    if (!isAlive) return null;
+
+    return buildStreamObject({
+      provider: 'repelishd',
+      serverName: 'Ufoload 🐢',
+      serverTier: 2,
+      url: resolved.url,
+      quality: resolved.quality || '1080p',
+      language: cand.language || 'latino',
+      season,
+      episode,
+      headers: resolved.headers
+    });
+  }));
+
+  return settled
+    .filter(r => r.status === 'fulfilled' && r.value)
+    .map(r => r.value);
+}
+
 /**
  * Extrae streams de una película en RepelisHD.legal
  */
@@ -93,15 +145,16 @@ async function extractMovieStreams(pageUrl) {
     const html = res.data;
     if (typeof html !== 'string') return [];
 
-    const streams = [];
     const $ = cheerio.load(html);
 
-    // Buscar todos los botones de reproductor (Ufoload / Andromedans)
+    // Buscar todos los botones de reproductor (Ufoload / Andromedans) y playlist_lang si aplica
     const candidates = [];
+    const seen = new Set();
+
     $('[data-url]').each((_, el) => {
       const $el = $(el);
       const dataUrl = $el.attr('data-url') || '';
-      if (!dataUrl) return;
+      if (!dataUrl || seen.has(dataUrl)) return;
 
       const containerText = $el.closest('li, div').text().toLowerCase();
       let language = 'latino';
@@ -111,37 +164,27 @@ async function extractMovieStreams(pageUrl) {
         language = 'subtitulado';
       }
 
+      seen.add(dataUrl);
       candidates.push({ url: dataUrl, language });
     });
 
-    // Si no encontró por data-url, buscar iframes directos
+    // Si no encontró por data-url, buscar iframes directos o playlist_lang
     $('iframe[src*="andromedans"]').each((_, el) => {
       const src = $(el).attr('src');
-      if (src) candidates.push({ url: src, language: 'latino' });
+      if (src && !seen.has(src)) {
+        seen.add(src);
+        candidates.push({ url: src, language: 'latino' });
+      }
     });
 
-    for (const cand of candidates) {
-      if (!cand.url.includes('andromedans')) continue;
-
-      const resolved = await resolveUfoload(cand.url, pageUrl);
-      if (resolved && resolved.url) {
-        const isAlive = await isStreamAlive(resolved.url, resolved.headers);
-        if (isAlive) {
-          const s = buildStreamObject({
-            provider: 'repelishd',
-            serverName: 'Ufoload 🐢',
-            serverTier: 2,
-            url: resolved.url,
-            quality: resolved.quality || '1080p',
-            language: cand.language,
-            headers: resolved.headers
-          });
-          streams.push(s);
-        }
+    for (const plCand of parsePlaylistLangCandidates(html)) {
+      if (!seen.has(plCand.url)) {
+        seen.add(plCand.url);
+        candidates.push(plCand);
       }
     }
 
-    return streams;
+    return await resolveUfoloadCandidates(candidates, pageUrl);
   } catch (err) {
     return [];
   }
@@ -150,10 +193,14 @@ async function extractMovieStreams(pageUrl) {
 /**
  * Extrae streams de un episodio de serie en RepelisHD.legal
  */
-async function extractSeriesStreams(baseSeriesUrl, targetSeason, targetEpisode) {
+async function extractSeriesStreams(rankedCandidates, targetSeason, targetEpisode) {
   try {
     const sNum = parseInt(targetSeason, 10);
     const epNum = parseInt(targetEpisode, 10);
+    const list = Array.isArray(rankedCandidates) ? rankedCandidates : [{ href: rankedCandidates }];
+    const seasonMatch = list.find(c => c && c.href && new RegExp(`-${sNum}-temporada`, 'i').test(c.href));
+    const baseSeriesUrl = (seasonMatch && seasonMatch.href) || (list[0] && list[0].href);
+    if (!baseSeriesUrl) return [];
 
     // 1. Obtener la página base para buscar el enlace del episodio o construir el slug
     const baseRes = await axios.get(baseSeriesUrl, {
@@ -197,48 +244,8 @@ async function extractSeriesStreams(baseSeriesUrl, targetSeason, targetEpisode) 
     const epHtml = epRes.data;
     if (typeof epHtml !== 'string') return [];
 
-    const streams = [];
-
-    // 3. Extraer var playlist_lang = {...};
-    const plMatch = epHtml.match(/var\s+playlist_lang\s*=\s*({[\s\S]*?});/);
-    if (plMatch) {
-      try {
-        const pl = JSON.parse(plMatch[1]);
-        const links = pl.links || {};
-
-        for (const [langKey, embedId] of Object.entries(links)) {
-          if (!embedId) continue;
-
-          let language = 'latino';
-          if (langKey.includes('espanol') || langKey.includes('cast')) {
-            language = 'castellano';
-          } else if (langKey.includes('sub')) {
-            language = 'subtitulado';
-          }
-
-          const resolved = await resolveUfoload(embedId, targetEpUrl);
-          if (resolved && resolved.url) {
-            const isAlive = await isStreamAlive(resolved.url, resolved.headers);
-            if (isAlive) {
-              const s = buildStreamObject({
-                provider: 'repelishd',
-                serverName: 'Ufoload 🐢',
-                serverTier: 2,
-                url: resolved.url,
-                quality: resolved.quality || '1080p',
-                language,
-                season: sNum,
-                episode: epNum,
-                headers: resolved.headers
-              });
-              streams.push(s);
-            }
-          }
-        }
-      } catch (_) {}
-    }
-
-    return streams;
+    const candidates = parsePlaylistLangCandidates(epHtml);
+    return await resolveUfoloadCandidates(candidates, targetEpUrl, sNum, epNum);
   } catch (err) {
     return [];
   }
@@ -294,9 +301,14 @@ async function getStreams(arg1, arg2, arg3 = null, arg4 = {}) {
   if (!matched || !matched.href) return [];
 
   if (isSeries) {
-    return await extractSeriesStreams(matched.href, season, episode);
+    return await extractSeriesStreams(ranked, season, episode);
   }
-  return await extractMovieStreams(matched.href);
+  const primary = await extractMovieStreams(matched.href);
+  if (primary.length > 0) return primary;
+  if (ranked[1] && ranked[1].href) {
+    return await extractMovieStreams(ranked[1].href);
+  }
+  return [];
 }
 
 module.exports = {

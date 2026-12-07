@@ -572,6 +572,22 @@
       "contentLanguage": [
         "de"
       ]
+    },
+    {
+      "id": "pelis182",
+      "name": "Pelis182",
+      "description": "Peliculas y series en Latino (Paulinito 1080p) desde Pelis182.net.",
+      "version": "1.0.0",
+      "author": "TACIT",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "pelis182.js",
+      "enabled": true,
+      "contentLanguage": [
+        "es"
+      ]
     }
   ]
 }

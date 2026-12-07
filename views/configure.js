@@ -237,15 +237,16 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
 <script>
 const PROVEEDORES_LISTA = [
   // 🎬 PELÍCULAS Y SERIES (ESTABLES EN RENDER)
-  { id: 'pelispanda', nombre: 'PelisPanda (Vimeos 1080p)', grupo: 'peliculas' },
-  { id: 'cinecalidad', nombre: 'CineCalidad (Vimeos 1080p)', grupo: 'peliculas' },
-  { id: 'cuevana', nombre: 'Cuevana (Vimeos 1080p)', grupo: 'peliculas' },
-  { id: 'lamovie', nombre: 'LaMovie (Vimeos 1080p)', grupo: 'peliculas' },
+  { id: 'pelis182', nombre: 'Pelis182 (Paulinito 1080p · Latino)', grupo: 'peliculas' },
+  { id: 'repelishd', nombre: 'RepelisHD (Ufoload 720p/1080p · Latino)', grupo: 'peliculas' },
+  { id: 'moviebox', nombre: 'MovieBox (Directo 1080p/4K)', grupo: 'peliculas' },
+  { id: 'pelispanda', nombre: 'PelisPanda (Vimeos 720p)', grupo: 'peliculas' },
+  { id: 'cinecalidad', nombre: 'CineCalidad (Vimeos 720p)', grupo: 'peliculas' },
+  { id: 'cuevana', nombre: 'Cuevana (Vimeos 720p)', grupo: 'peliculas' },
+  { id: 'lamovie', nombre: 'LaMovie (Vimeos 720p)', grupo: 'peliculas' },
   { id: 'serieslan', nombre: 'SeriesLan (Vimeos · TMDB Directo)', grupo: 'peliculas' },
   { id: 'hackstore', nombre: 'HackStore (Vimeos / Directo)', grupo: 'peliculas' },
-  { id: 'repelishd', nombre: 'RepelisHD (Ufoload · Latino)', grupo: 'peliculas' },
   { id: 'seriesflix', nombre: 'SeriesFlix (VOE · Series)', grupo: 'peliculas' },
-  { id: 'moviebox', nombre: 'MovieBox (Directo)', grupo: 'peliculas' },
   { id: 'areshd', nombre: 'AresHD (Netu 720p)', grupo: 'peliculas' },
 
   // ⚠️ LIMITADOS / BLOQUEADOS / CAÍDOS EN RENDER (útiles solo en Nuvio local o con proxy)
@@ -321,16 +322,16 @@ const BASE_URL = ${JSON.stringify(baseUrl)} || location.origin;
 const IS_VERCEL = BASE_URL.includes('vercel.app');
 
 const DEFAULT_RENDER_TOP = [
+  'pelis182',
+  'repelishd',
+  'moviebox',
   'pelispanda',
   'cinecalidad',
   'cuevana',
   'lamovie',
   'serieslan',
   'hackstore',
-  'repelishd',
   'seriesflix',
-  'moviebox',
-  'areshd',
   'lacartoons',
   'tioanime'
 ];

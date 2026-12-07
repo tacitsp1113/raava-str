@@ -135,11 +135,12 @@ const PROVIDER_ACRONYMS = {
   moviebox: 'MB',
   serieslan: 'SL',
   filmpalast: 'FP',
-  hdfilme: 'HF'
+  hdfilme: 'HF',
+  pelis182: 'P8'
 };
 
 function getProviderAcronym(providerId = '') {
-  const p = (providerId || '').toLowerCase().replace(/[^a-z]/g, '');
+  const p = (providerId || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   return PROVIDER_ACRONYMS[p] || p.slice(0, 2).toUpperCase();
 }
 

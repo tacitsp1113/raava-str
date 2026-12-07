@@ -359,7 +359,7 @@ function extractSearchQueries(media) {
     add(stripSep(origTitle));
   }
 
-  // 2. Fallback al título principal antes de ':' o ' - ' (solo si hace falta y luego validado por rankCandidates)
+  // 2. Fallback al título principal antes de ':' o ' - ' (tanto traducido como original)
   if (title.includes(':')) {
     add(title.split(':')[0]);
   } else if (title.includes(' - ')) {
@@ -368,9 +368,17 @@ function extractSearchQueries(media) {
 
   if (origTitle && origTitle.includes(':')) {
     add(origTitle.split(':')[0]);
+  } else if (origTitle && origTitle.includes(' - ')) {
+    add(origTitle.split(' - ')[0]);
   }
 
-  return queries.slice(0, 3);
+  // 3. Variante numérica compacta de secuela (ej. "Dune: Part Two" -> "Dune 2")
+  const canonOrig = canonicalizeSequels(cleanTitle(origTitle));
+  if (canonOrig && canonOrig !== cleanTitle(stripSep(origTitle))) {
+    add(canonOrig);
+  }
+
+  return queries.slice(0, 5);
 }
 
 /**

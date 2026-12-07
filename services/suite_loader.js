@@ -57,7 +57,8 @@ const STATIC_PROVIDERS = {
   cinehdplus: () => require('./providers/cinehdplus'),
   serieslan: () => require('./providers/serieslan'),
   filmpalast: () => require('./providers/filmpalast'),
-  hdfilme: () => require('./providers/hdfilme')
+  hdfilme: () => require('./providers/hdfilme'),
+  pelis182: () => require('./providers/pelis182')
 };
 
 function getManifest() {
@@ -122,7 +123,7 @@ function extractServer(nameOrTitle) {
   if (!nameOrTitle) return 'Directo';
   const match = nameOrTitle.match(/\(([^)]+)\)/);
   if (match) return match[1].trim();
-  const servers = ['Vimeos', 'VOE', 'StreamWish', 'VidHide', 'Okru', 'Uqload', 'YourUpload', 'Sendvid', 'Pixeldrain', 'Mp4Upload', 'Mp4', 'Filemoon', 'Vidmoly'];
+  const servers = ['Vimeos', 'Paulinito', 'VOE', 'StreamWish', 'VidHide', 'Okru', 'Uqload', 'YourUpload', 'Sendvid', 'Pixeldrain', 'Mp4Upload', 'Mp4', 'Filemoon', 'Vidmoly'];
   for (const s of servers) {
     if (new RegExp(s, 'i').test(nameOrTitle)) return s;
   }
@@ -213,7 +214,10 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
             language: s.language || 'latino',
             headers: reqHeaders,
             serverTier: isVoe ? 2 : 1,
-            size: s.size
+            size: s.size,
+            season: sNum || null,
+            episode: eNum || null,
+            subtitles: Array.isArray(s.subtitles) ? s.subtitles : []
           });
 
           mapped.push(streamObj);

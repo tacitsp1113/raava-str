@@ -16,16 +16,16 @@ const { isVoeServerUrl } = require('./services/extractors/voe');
 const { detectHlsQuality } = require('./services/extractors/validator');
 
 const DEFAULT_RENDER_TOP = [
+  'pelis182',
+  'repelishd',
+  'moviebox',
   'pelispanda',
   'cinecalidad',
   'cuevana',
   'lamovie',
   'serieslan',
   'hackstore',
-  'repelishd',
   'seriesflix',
-  'moviebox',
-  'areshd',
   'lacartoons',
   'tioanime'
 ];
