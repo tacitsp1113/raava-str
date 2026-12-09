@@ -13,7 +13,7 @@ const { getStreams: getRepelisHDStreams } = require('./services/providers/repeli
 const { appendProviderAcronyms, updateStreamQualityBadge } = require('./services/formatter');
 const { addLog } = require('./services/logger');
 const { isVoeServerUrl } = require('./services/extractors/voe');
-const { detectHlsQuality } = require('./services/extractors/validator');
+const { inspectHlsMaster } = require('./services/extractors/validator');
 
 const DEFAULT_RENDER_TOP = [
   'pelis182',
@@ -65,7 +65,7 @@ const DEFAULT_CONFIG = {
   filtrarMuertos: true,
   maxLatino: null,             // null = sin límite extra por idioma
   maxAleman: null,             // null = sin límite extra por idioma
-  maxWebStreamsPerProvider: 4, // Límite por sitio
+  maxWebStreamsPerProvider: 6, // Límite por sitio (permite múltiples calidades)
   maxTotalWebStreams: 25       // Límite total web combinado
 };
 
@@ -238,7 +238,7 @@ async function resolveStreams(type, id, rawConfig, isVercel = false) {
             isAnime,
             config
           ),
-          12000
+          13000
         )
       );
     }
@@ -383,20 +383,32 @@ function buildWebTasks(media, season, episode, isSeries, isAnime, config) {
 
 /**
  * Verifica en paralelo la resolución real (#EXT-X-STREAM-INF RESOLUTION) de todos los streams HLS (.m3u8)
+ * y desdobla playlists multi-calidad en tarjetas independientes por resolución.
  */
 async function enrichRealStreamQualities(streams) {
   if (!Array.isArray(streams) || streams.length === 0) return;
-  const PAUSED_RE = /streamwish|vidhide|fastream|dropload|dropcdn|dr0pstream|superplayer|supercdn|doodstream|dood\./i;
+  const PAUSED_RE = /fastream|dropload|dropcdn|dr0pstream|superplayer|supercdn|doodstream|dood\./i;
 
-  await Promise.allSettled(streams.map(async (s) => {
-    if (!s || !s.url || !s.url.includes('.m3u8')) return;
-    if (PAUSED_RE.test(s.url) || PAUSED_RE.test(s.server || '')) return;
+  const perStreamResults = await Promise.all(streams.map(async (s) => {
+    if (!s || !s.url || !s.url.includes('.m3u8')) return [s];
+    if (PAUSED_RE.test(s.url) || PAUSED_RE.test(s.server || '')) return [s];
+
     const hdrs = s.headers || s.behaviorHints?.proxyHeaders?.request || {};
-    const realQ = await detectHlsQuality(s.url, hdrs, 1400);
-    if (realQ) {
-      updateStreamQualityBadge(s, realQ);
+    const info = await inspectHlsMaster(s.url, hdrs, 1600);
+    if (info && Array.isArray(info.variants) && info.variants.length >= 2) {
+      return info.variants.map((v) => {
+        const clone = { ...s, url: v.url };
+        updateStreamQualityBadge(clone, v.quality);
+        return clone;
+      });
     }
+    if (info && info.quality) {
+      updateStreamQualityBadge(s, info.quality);
+    }
+    return [s];
   }));
+
+  streams.splice(0, streams.length, ...perStreamResults.flat().filter(Boolean));
 }
 
 /**
@@ -429,7 +441,7 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
     // Cuando se configure un proxy HLS re-streamer en Oracle, basta con vaciar
     // este arreglo o comentar los servidores para reactivarlos al 100%.
     // ========================================================
-    const SERVIDORES_PAUSADOS = ['streamwish', 'vidhide', 'fastream', 'dropload', 'dropcdn', 'dr0pstream', 'superplayer', 'supercdn', 'doodstream', 'dood.'];
+    const SERVIDORES_PAUSADOS = ['fastream', 'dropload', 'dropcdn', 'dr0pstream', 'superplayer', 'supercdn', 'doodstream', 'dood.'];
     const srvName = (s.server || '').toLowerCase();
     const titleLower = (s.title || '').toLowerCase();
     if (SERVIDORES_PAUSADOS.some(p => srvName.includes(p) || urlLower.includes(p) || titleLower.includes(p))) {
@@ -519,7 +531,7 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
   streams = deduplicatedStreams;
 
   // D. Límites numéricos: por proveedor, por idioma (Latino / Alemán) y total combinado
-  const maxPerProvider = Math.max(1, parseInt(config.maxWebStreamsPerProvider, 10) || 4);
+  const maxPerProvider = Math.max(1, parseInt(config.maxWebStreamsPerProvider, 10) || 6);
   const maxTotalWeb = Math.max(1, parseInt(config.maxTotalWebStreams, 10) || 25);
   const maxLat = (config.maxLatino !== null && config.maxLatino !== undefined && Number.isFinite(Number(config.maxLatino)))
     ? Math.max(0, parseInt(config.maxLatino, 10))

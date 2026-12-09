@@ -253,7 +253,7 @@ const PROVEEDORES_LISTA = [
   { id: 'pelispedia', nombre: 'PelisPedia (⚠️ Hosts IP-Lock en Render)', grupo: 'peliculas' },
   { id: 'seriesmetro', nombre: 'SeriesMetro (⚠️ Hosts IP-Lock / Caído)', grupo: 'peliculas' },
   { id: 'pelisplus', nombre: 'PelisPlus (⚠️ Embed69 IP-Lock en Render)', grupo: 'peliculas' },
-  { id: 'pelishax', nombre: 'PelisHax (⚠️ StreamWish/VidHide en Render)', grupo: 'peliculas' },
+  { id: 'pelishax', nombre: 'PelisHax (1080p · StreamWish/FileMoon/Vimeos)', grupo: 'peliculas' },
   { id: 'gnula', nombre: 'Gnula (⚠️ StreamWish/VidHide en Render)', grupo: 'peliculas' },
   { id: 'homecine', nombre: 'HomeCine (⚠️ Hosts pausados en Render)', grupo: 'peliculas' },
   { id: 'allcalidad', nombre: 'AllCalidad (⚠️ Sin enlaces activos en Render)', grupo: 'peliculas' },

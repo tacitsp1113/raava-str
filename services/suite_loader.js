@@ -138,7 +138,7 @@ function formatTacitTitle(item, provName) {
   return `🎬 ${q} · ${srv}\n${cleanLang}\n⚡ ${provName}`;
 }
 
-async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, timeoutMs = 9500) {
+async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, timeoutMs = 11000) {
   const label = scraper.name || scraper.id;
   const mod = getProviderModule(scraper);
   if (!mod || typeof mod.getStreams !== 'function') {
@@ -191,7 +191,7 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
           // NOTA PARA EL FUTURO (Oracle Cloud Free Tier / VPS):
           // Con proxy HLS re-streamer en Oracle Cloud (10 TB gratis), descomentar para reactivar.
           // ========================================================
-          const SERVIDORES_PAUSADOS = ['streamwish', 'vidhide', 'fastream', 'dropload', 'dropcdn', 'dr0pstream', 'superplayer', 'supercdn', 'doodstream', 'dood.'];
+          const SERVIDORES_PAUSADOS = ['fastream', 'dropload', 'dropcdn', 'dr0pstream', 'superplayer', 'supercdn', 'doodstream', 'dood.'];
           if (SERVIDORES_PAUSADOS.some(p => urlLower.includes(p))) {
             pausedSkipped++;
             continue;
@@ -308,7 +308,7 @@ async function fetchSuiteStreams(tmdbId, mediaType, season, episode, isAnime, us
   addLog('info', 'Suite', `Consultando ${scrapersToRun.length} raspadores prioritarios para ${manifestType} TMDB:${tmdbId}...`);
 
   const tasks = scrapersToRun.map((scraper) => {
-    return runProviderSafe(scraper, tmdbId, manifestType, season, episode, 9500);
+    return runProviderSafe(scraper, tmdbId, manifestType, season, episode, 11000);
   });
 
   const settled = await Promise.allSettled(tasks);
