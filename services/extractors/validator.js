@@ -131,8 +131,15 @@ function parseHlsMasterInfo(m3u8Text, baseUrl = null) {
   return { quality: bestQuality, bestUrl, variants: distinctVariants };
 }
 
-    /**
-     * Inspects an HLS playlist URL (reusing cached manifest when available) to detect true resolution
+/**
+ * Extracts the highest video quality tier present in an HLS master/media playlist text.
+ */
+function parseQualityFromM3u8(m3u8Text) {
+  return parseHlsMasterInfo(m3u8Text).quality;
+}
+
+/**
+ * Inspects an HLS playlist URL (reusing cached manifest when available) to detect true resolution
      * and resolve the direct highest-bitrate variant URL when multiple qualities exist.
      */
     async function inspectHlsMaster(url, headers = {}, timeoutMs = 1600) {
