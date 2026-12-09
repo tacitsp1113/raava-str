@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const { getRouter } = require('stremio-addon-sdk');
 const { addonInterface, manifest, resolveStreams, parseConfig, DEFAULT_CONFIG } = require('./addon');
+const { getHlsRelayPlaylist } = require('./services/extractors/validator');
 const { renderConfigPage } = require('./views/configure');
 
 const app = express();
@@ -31,6 +32,23 @@ function checkIsVercel(req) {
   const host = (req.headers['x-forwarded-host'] || req.get('host') || '').toLowerCase();
   return host.includes('vercel.app') || process.env.VERCEL === '1';
 }
+
+function getPublicBaseUrl(req) {
+  const proto = (req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+  const host = (req.headers['x-forwarded-host'] || req.get('host') || '').split(',')[0].trim();
+  return host ? `${proto}://${host}` : null;
+}
+
+// Endpoint ligero para entregar playlists .m3u8 de texto (segmentos directos en tiktokcdn.com)
+app.get('/hls/:id.m3u8', (req, res) => {
+  const text = getHlsRelayPlaylist(req.params.id);
+  if (!text) {
+    return res.status(404).type('text/plain').send('#EXTM3U\n');
+  }
+  res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.send(text);
+});
 
 function getCustomManifest(isVercel, qInfo = null, streamInfo = null, provInfo = null) {
   const name = isVercel ? 'TACIT ANIME' : 'TACIT CINEMA';
@@ -92,7 +110,8 @@ app.get('/:configuration/stream/:type/:id.json', async (req, res) => {
 
   try {
     const cleanId = id.replace('.json', '');
-    const result = await resolveStreams(type, cleanId, configParam, isVercel);
+    const relayBase = isVercel ? null : getPublicBaseUrl(req);
+    const result = await resolveStreams(type, cleanId, configParam, isVercel, relayBase);
     res.json(result);
   } catch (err) {
     console.error('[TACIT Config Server Error]:', err);
@@ -110,7 +129,8 @@ app.get('/stream/:type/:id.json', async (req, res) => {
 
   try {
     const cleanId = id.replace('.json', '');
-    const result = await resolveStreams(type, cleanId, null, isVercel);
+    const relayBase = isVercel ? null : getPublicBaseUrl(req);
+    const result = await resolveStreams(type, cleanId, null, isVercel, relayBase);
     res.json(result);
   } catch (err) {
     console.error('[TACIT Direct Server Error]:', err);

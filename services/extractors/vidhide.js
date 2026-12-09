@@ -54,9 +54,11 @@ function resolveRelativeUrl(candidate, baseUrl) {
   }
 }
 
+const BLOCKED_HLS2_RE = /premilkyway|acek-cdn|cdn-centaurus|virtualworldbuilder|travelphotography|onlinecoursecreator|careercoachingtips|zilla-networks/i;
+
 /**
  * Extracts ordered stream URL candidates from packed/unpacked player HTML,
- * prioritizing hls4 (/stream/ via tiktokcdn) ahead of hls2 and skipping dead hls3 mirrors.
+ * strictly keeping hls4 (/stream/ via tiktokcdn) and discarding IP/ASN-locked hls2/hls3 CDNs.
  */
 function extractStreamCandidates(text, baseUrl) {
   if (!text) return [];
@@ -65,12 +67,12 @@ function extractStreamCandidates(text, baseUrl) {
   const pushUrl = (raw) => {
     const abs = resolveRelativeUrl(raw, baseUrl);
     if (!abs || seen.has(abs)) return;
-    if (isIpLockedServer(abs)) return;
+    if (isIpLockedServer(abs) || BLOCKED_HLS2_RE.test(abs)) return;
     seen.add(abs);
     candidates.push(abs);
   };
 
-  // 1. Parse links = { hls4, hls2, hls3, hls } cleanly
+  // 1. Strictly extract hls4 from links = { hls4, hls2, hls3, hls }
   const linksMatch = text.match(/links\s*=\s*(\{[^}]+\})/);
   if (linksMatch) {
     const block = linksMatch[1];
@@ -79,21 +81,16 @@ function extractStreamCandidates(text, baseUrl) {
       parsed = JSON.parse(block.replace(/'/g, '"'));
     } catch (_) {
       parsed = {};
-      for (const key of ['hls4', 'hls2', 'hls3', 'hls']) {
-        const km = block.match(new RegExp(`["']?${key}["']?\\s*:\\s*["']([^"']+)["']`));
-        if (km) parsed[key] = km[1];
-      }
+      const km = block.match(/["']?hls4["']?\s*:\s*["']([^"']+)["']/);
+      if (km) parsed.hls4 = km[1];
     }
     if (parsed.hls4) pushUrl(parsed.hls4);
-    if (parsed.hls2) pushUrl(parsed.hls2);
-    if (parsed.hls) pushUrl(parsed.hls);
-    if (parsed.hls3 && /\.(m3u8|mp4)(\?|$)/i.test(parsed.hls3)) pushUrl(parsed.hls3);
+    return candidates;
   }
 
-  // 2. Fallback patterns (JWPlayer sources, file, m3u8/mp4)
+  // 2. Fallback patterns (only /stream/ or non-hls2 direct streams)
   const patterns = [
     /["']?hls4["']?\s*:\s*["']([^"']+)["']/i,
-    /["']?hls2["']?\s*:\s*["']([^"']+)["']/i,
     /sources\s*:\s*\[\s*\{\s*(?:src|file)\s*:\s*["']([^"']+)["']/i,
     /file\s*:\s*["']([^"']+\.(?:m3u8|mp4)[^"']*)["']/i,
     /["']file["']\s*:\s*["']([^"']+\.(?:m3u8|mp4)[^"']*)["']/i,

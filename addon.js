@@ -13,7 +13,7 @@ const { getStreams: getRepelisHDStreams } = require('./services/providers/repeli
 const { appendProviderAcronyms, updateStreamQualityBadge } = require('./services/formatter');
 const { addLog } = require('./services/logger');
 const { isVoeServerUrl } = require('./services/extractors/voe');
-const { inspectHlsMaster } = require('./services/extractors/validator');
+const { inspectHlsMaster, isStreamRelayLockedUrl, fetchLeafTiktokPlaylist } = require('./services/extractors/validator');
 
 const DEFAULT_RENDER_TOP = [
   'pelis182',
@@ -174,7 +174,7 @@ const manifest = {
 /**
  * Endpoint principal de resolución de streams para Stremio
  */
-async function resolveStreams(type, id, rawConfig, isVercel = false) {
+async function resolveStreams(type, id, rawConfig, isVercel = false, relayBaseUrl = null) {
   const reqStart = Date.now();
   const isVercelEffective = Boolean(isVercel || process.env.VERCEL === '1');
   const config = parseConfig(rawConfig, isVercelEffective);
@@ -250,7 +250,7 @@ async function resolveStreams(type, id, rawConfig, isVercel = false) {
       }
     }
 
-    await enrichRealStreamQualities(collectedStreams);
+    await enrichRealStreamQualities(collectedStreams, { isVercel: isVercelEffective, relayBaseUrl });
     const finalStreams = processAndFilterStreams(collectedStreams, config, isSeries, isVercelEffective);
     const totalMs = Date.now() - reqStart;
 
@@ -382,12 +382,13 @@ function buildWebTasks(media, season, episode, isSeries, isAnime, config) {
 }
 
 /**
- * Verifica en paralelo la resolución real (#EXT-X-STREAM-INF RESOLUTION) de todos los streams HLS (.m3u8)
- * y desdobla playlists multi-calidad en tarjetas independientes por resolución.
+ * Verifica en paralelo la resolución real (#EXT-X-STREAM-INF RESOLUTION) de todos los streams HLS (.m3u8),
+ * desdobla playlists multi-calidad en tarjetas independientes y prepara listas hls4 (tiktokcdn.com).
  */
-async function enrichRealStreamQualities(streams) {
+async function enrichRealStreamQualities(streams, opts = {}) {
   if (!Array.isArray(streams) || streams.length === 0) return;
   const PAUSED_RE = /fastream|dropload|dropcdn|dr0pstream|superplayer|supercdn|doodstream|dood\./i;
+  const { isVercel = false, relayBaseUrl = null } = opts;
 
   const perStreamResults = await Promise.all(streams.map(async (s) => {
     if (!s || !s.url || !s.url.includes('.m3u8')) return [s];
@@ -395,17 +396,42 @@ async function enrichRealStreamQualities(streams) {
 
     const hdrs = s.headers || s.behaviorHints?.proxyHeaders?.request || {};
     const info = await inspectHlsMaster(s.url, hdrs, 1600);
+
+    let cards;
     if (info && Array.isArray(info.variants) && info.variants.length >= 2) {
-      return info.variants.map((v) => {
+      cards = info.variants.map((v) => {
         const clone = { ...s, url: v.url };
         updateStreamQualityBadge(clone, v.quality);
         return clone;
       });
+    } else {
+      if (info && info.quality) {
+        updateStreamQualityBadge(s, info.quality);
+      }
+      cards = [s];
     }
-    if (info && info.quality) {
-      updateStreamQualityBadge(s, info.quality);
+
+    if (!cards.some((c) => isStreamRelayLockedUrl(c.url))) {
+      return cards;
     }
-    return [s];
+
+    // For playnixes/peytonepre hls4 masters, resolve down to the tiktokcdn.com leaf playlist
+    if (isVercel) return [];
+
+    const relayed = await Promise.all(cards.map(async (card) => {
+      if (!isStreamRelayLockedUrl(card.url)) return card;
+      const leafUrl = (cards.length === 1 && info && info.singleUrl) ? info.singleUrl : card.url;
+      const relay = await fetchLeafTiktokPlaylist(leafUrl, hdrs, 2400);
+      if (!relay) return null;
+      if (relayBaseUrl) {
+        card.url = `${relayBaseUrl}/hls/${relay.id}.m3u8`;
+        card.behaviorHints = { notWebReady: true };
+        delete card.headers;
+      }
+      return card;
+    }));
+
+    return relayed.filter(Boolean);
   }));
 
   streams.splice(0, streams.length, ...perStreamResults.flat().filter(Boolean));
