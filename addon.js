@@ -4,7 +4,7 @@ const { fetchSuiteStreams } = require('./services/suite_loader');
 const { appendProviderAcronyms, updateStreamQualityBadge } = require('./services/formatter');
 const { addLog } = require('./services/logger');
 const { isVoeServerUrl } = require('./services/extractors/voe');
-const { inspectHlsMaster, isStreamRelayLockedUrl, fetchLeafTiktokPlaylist } = require('./services/extractors/validator');
+const { inspectHlsMaster, isStreamRelayLockedUrl, fetchLeafTiktokPlaylist, encodeHlsRelayToken } = require('./services/extractors/validator');
 
 const DEFAULT_RENDER_TOP = [
   'pelis182',
@@ -17,6 +17,7 @@ const DEFAULT_RENDER_TOP = [
   'hackstore',
   'seriesflix',
   'lacartoons',
+  'danimados',
   'tioanime'
 ];
 
@@ -28,6 +29,7 @@ const DEFAULT_VERCEL_TOP = [
   'henaojara',
   'animeav1',
   'lacartoons',
+  'danimados',
   'doramasyt',
   'doramasflix',
   'mundodonghua',
@@ -304,16 +306,21 @@ async function enrichRealStreamQualities(streams, opts = {}) {
       return cards;
     }
 
-    // For playnixes/peytonepre hls4 masters, resolve down to the tiktokcdn.com leaf playlist
-    if (isVercel) return [];
-
+    // For playnixes/peytonepre/smoothpre/morencius/vibuxer hls4 masters, resolve down to the tiktokcdn.com leaf playlist.
+    // On Render use fast in-memory /hls/:id.m3u8; on Vercel use stateless /hls/r/:token.m3u8.
     const relayed = await Promise.all(cards.map(async (card) => {
       if (!isStreamRelayLockedUrl(card.url)) return card;
       const leafUrl = (cards.length === 1 && info && info.singleUrl) ? info.singleUrl : card.url;
       const relay = await fetchLeafTiktokPlaylist(leafUrl, hdrs, 2400);
       if (!relay) return null;
       if (relayBaseUrl) {
-        card.url = `${relayBaseUrl}/hls/${relay.id}.m3u8`;
+        if (isVercel) {
+          const token = encodeHlsRelayToken(leafUrl, hdrs);
+          if (!token) return null;
+          card.url = `${relayBaseUrl}/hls/r/${token}.m3u8`;
+        } else {
+          card.url = `${relayBaseUrl}/hls/${relay.id}.m3u8`;
+        }
         card.behaviorHints = { notWebReady: true };
         delete card.headers;
       }
@@ -345,8 +352,8 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
         /(?:streamtape|strtape|stape|filemoon|voe|streamwish|vidhide|mixdrop|uqload|mp4upload|ok\.ru)[^/]*\/(?:e|v|embed|embed-[^/]+|videoembed)\b/i.test(urlLower) ||
         urlLower.includes('careercoachingtips') ||
         urlLower.includes('zilla-networks') ||
-        urlLower.includes('vibuxer') ||
-        urlLower.includes('minochinos')) {
+        urlLower.includes('minochinos') ||
+        urlLower.includes('cfglobalcdn.com/secip/')) {
       return false;
     }
 
@@ -359,7 +366,7 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
     // Cuando se configure un proxy HLS re-streamer en Oracle, basta con vaciar
     // este arreglo o comentar los servidores para reactivarlos al 100%.
     // ========================================================
-    const SERVIDORES_PAUSADOS = ['fastream', 'dropload', 'dropcdn', 'dr0pstream', 'superplayer', 'supercdn', 'doodstream', 'dood.', 'nupload.my', 'ibra.lat'];
+    const SERVIDORES_PAUSADOS = ['fastream', 'dropload', 'dropcdn', 'dr0pstream', 'superplayer', 'supercdn', 'doodstream', 'dood.', 'nupload.my', 'ibra.lat', 'waaw.to', 'hqq.tv', 'hqq.to', 'cfglobalcdn.com'];
     const srvName = (s.server || '').toLowerCase();
     const titleLower = (s.title || '').toLowerCase();
     if (SERVIDORES_PAUSADOS.some(p => srvName.includes(p) || urlLower.includes(p) || titleLower.includes(p))) {

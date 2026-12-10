@@ -66,6 +66,7 @@ const STATIC_PROVIDERS = {
   seriesflix: () => require('./providers/seriesflix'),
   pelisplus: () => require('./providers/pelisplus'),
   lacartoons: () => require('./providers/lacartoons'),
+  danimados: () => require('./providers/danimados'),
   tioanime: () => require('./providers/tioanime')
 };
 
@@ -150,7 +151,7 @@ function isInvalidStreamUrl(urlLower) {
   if (!urlLower || !/^https?:\/\//.test(urlLower) || /\s/.test(urlLower)) return true;
   if (/^https?:\/\/[^/]+\/?$/.test(urlLower)) return true;
   if (/\.(png|jpg|jpeg|webp|gif|ico|svg|css|js)(\?.*)?$/i.test(urlLower)) return true;
-  if (urlLower.includes('careercoachingtips') || urlLower.includes('zilla-networks') || urlLower.includes('vibuxer') || urlLower.includes('minochinos')) return true;
+  if (urlLower.includes('careercoachingtips') || urlLower.includes('zilla-networks') || urlLower.includes('minochinos') || urlLower.includes('cfglobalcdn.com/secip/')) return true;
   if (/(?:streamtape|strtape|stape|filemoon|voe|streamwish|vidhide|mixdrop|uqload|mp4upload|ok\.ru)[^/]*\/(?:e|v|embed|embed-[^/]+|videoembed)\b/i.test(urlLower)) return true;
   return false;
 }
@@ -215,7 +216,7 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
           // - fastream / dropload (dropcdn): Tienen IP-Lock estricto (403 Forbidden cuando
           //   Stremio reproduce desde una IP residencial diferente a Render).
           // ========================================================
-          const SERVIDORES_PAUSADOS = ['fastream', 'dropload', 'dropcdn', 'dr0pstream', 'superplayer', 'supercdn', 'doodstream', 'dood.', 'nupload.my', 'ibra.lat'];
+          const SERVIDORES_PAUSADOS = ['fastream', 'dropload', 'dropcdn', 'dr0pstream', 'superplayer', 'supercdn', 'doodstream', 'dood.', 'nupload.my', 'ibra.lat', 'waaw.to', 'hqq.tv', 'hqq.to', 'cfglobalcdn.com'];
           const srvLower = String(s.server || s.name || s.title || '').toLowerCase();
           if (SERVIDORES_PAUSADOS.some(p => urlLower.includes(p) || srvLower.includes(p))) {
             pausedSkipped++;
@@ -223,7 +224,6 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
           }
 
           const isVoe = srvLower.includes('voe') || isVoeServerUrl(urlLower);
-          if (scraper.id === 'danimados' && isVoe) continue;
 
           // Si el módulo ya devolvió un objeto formateado por formatter.js (p. ej. cinecalidad, cuevana, repelishd)
           if (s.qualityKey && s.provider && s.behaviorHints) {

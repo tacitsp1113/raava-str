@@ -4,34 +4,35 @@ const { isStreamAlive, inspectHlsMaster, isIpLockedServer } = require('./validat
 
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
-const VIDHIDE_HOSTS_RE = /(?:vidhide(?:vip|pre|pro|hub|plus)?|dhtpre|mivalyo|dinisglows|dintezuvio|minochinos|peytonepre|smoothpre|ryderjet|filelions|dramiyos)\.(?:com|to|cc|sx)/i;
+const VIDHIDE_HOSTS_RE = /(?:vidhide(?:vip|pre|pro|hub|plus)?|dhtpre|mivalyo|dinisglows|dintezuvio|minochinos|morencius|peytonepre|smoothpre|ryderjet|filelions|dramiyos)\.(?:com|to|cc|sx)/i;
 const STREAMWISH_HOSTS_RE = /(?:streamwish|hglink|swdyu|cybervynx|dumbalag|hlswish|strwish|wishembed|wishfast|playnixes|vibuxer|hanerix)\.(?:com|to|pro|top|xyz)/i;
 
 function fixHostsLinks(url) {
   if (!url) return '';
-  return url
-    .replace('https://hglink.to', 'https://playnixes.com')
-    .replace('https://streamwish.to', 'https://playnixes.com')
-    .replace('https://swdyu.com', 'https://playnixes.com')
-    .replace('https://cybervynx.com', 'https://playnixes.com')
-    .replace('https://dumbalag.com', 'https://playnixes.com')
-    .replace('https://strwish.com', 'https://playnixes.com')
-    .replace('https://hlswish.com', 'https://playnixes.com')
-    .replace('https://vidhidevip.com', 'https://peytonepre.com')
-    .replace('https://vidhidepre.com', 'https://peytonepre.com')
-    .replace('https://vidhidepro.com', 'https://peytonepre.com')
-    .replace('https://mivalyo.com', 'https://peytonepre.com')
-    .replace('https://dinisglows.com', 'https://peytonepre.com')
-    .replace('https://dhtpre.com', 'https://peytonepre.com')
-    .replace('https://dintezuvio.com', 'https://peytonepre.com')
-    .replace('https://minochinos.com', 'https://peytonepre.com')
-    .replace('https://filelions.to', 'https://peytonepre.com')
-    .replace('https://filelions.com', 'https://peytonepre.com')
-    .replace('https://filemoon.link', 'https://filemoon.sx')
-    .replace('https://sblona.com', 'https://watchsb.com')
-    .replace('https://lulu.st', 'https://lulustream.com')
-    .replace('https://uqload.io', 'https://uqload.com')
-    .replace('https://do7go.com', 'https://dood.la');
+  return String(url)
+    .replace(/^https?:\/\/(?:www\.)?hglink\.to/i, 'https://playnixes.com')
+    .replace(/^https?:\/\/(?:www\.)?streamwish\.to/i, 'https://playnixes.com')
+    .replace(/^https?:\/\/(?:www\.)?swdyu\.com/i, 'https://playnixes.com')
+    .replace(/^https?:\/\/(?:www\.)?cybervynx\.com/i, 'https://playnixes.com')
+    .replace(/^https?:\/\/(?:www\.)?dumbalag\.com/i, 'https://playnixes.com')
+    .replace(/^https?:\/\/(?:www\.)?strwish\.com/i, 'https://playnixes.com')
+    .replace(/^https?:\/\/(?:www\.)?hlswish\.com/i, 'https://playnixes.com')
+    .replace(/^https?:\/\/(?:www\.)?vidhidevip\.com/i, 'https://peytonepre.com')
+    .replace(/^https?:\/\/(?:www\.)?vidhidepre\.com/i, 'https://peytonepre.com')
+    .replace(/^https?:\/\/(?:www\.)?vidhidepro\.com/i, 'https://peytonepre.com')
+    .replace(/^https?:\/\/(?:www\.)?mivalyo\.com/i, 'https://peytonepre.com')
+    .replace(/^https?:\/\/(?:www\.)?dinisglows\.com/i, 'https://peytonepre.com')
+    .replace(/^https?:\/\/(?:www\.)?dhtpre\.com/i, 'https://peytonepre.com')
+    .replace(/^https?:\/\/(?:www\.)?dintezuvio\.com/i, 'https://peytonepre.com')
+    .replace(/^https?:\/\/(?:www\.)?minochinos\.com/i, 'https://peytonepre.com')
+    .replace(/^https?:\/\/(?:www\.)?morencius\.com/i, 'https://peytonepre.com')
+    .replace(/^https?:\/\/(?:www\.)?filelions\.to/i, 'https://peytonepre.com')
+    .replace(/^https?:\/\/(?:www\.)?filelions\.com/i, 'https://peytonepre.com')
+    .replace(/^https?:\/\/(?:www\.)?filemoon\.link/i, 'https://filemoon.sx')
+    .replace(/^https?:\/\/(?:www\.)?sblona\.com/i, 'https://watchsb.com')
+    .replace(/^https?:\/\/(?:www\.)?lulu\.st/i, 'https://lulustream.com')
+    .replace(/^https?:\/\/(?:www\.)?uqload\.io/i, 'https://uqload.com')
+    .replace(/^https?:\/\/(?:www\.)?do7go\.com/i, 'https://dood.la');
 }
 
 function normalizeEmbedUrl(url) {

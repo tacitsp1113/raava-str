@@ -2,10 +2,8 @@ const axios = require('axios');
 const cheerio = require('cheerio');
 const { matchEpisode, searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
-const { resolveVoe, isVoeServerUrl } = require('../extractors/voe');
-const { resolveVimeos } = require('../extractors/vimeos');
-const { resolveVidhide, resolveStreamwish } = require('../extractors/vidhide');
-const { isStreamAlive, isIpLockedServer } = require('../extractors/validator');
+const { resolveEmbed, extractEmbed69Entries, detectServerLabel } = require('../extractors/index');
+const { isIpLockedServer } = require('../extractors/validator');
 
 const BASE_URL = 'https://pelisplushd.bz';
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
@@ -43,111 +41,150 @@ async function searchPelisplus(query) {
     });
 
     return results;
-  } catch (err) {
+  } catch (_) {
     return [];
   }
 }
 
+function getLangPriority(lang = 'latino') {
+  if (lang === 'latino') return 1;
+  if (lang === 'subtitulado') return 2;
+  return 3;
+}
+
+function getServerPriority(url = '', server = '') {
+  const t = `${server} ${url}`.toLowerCase();
+  if (/vimeos/.test(t)) return 1;
+  if (/streamwish|hglink|playnixes|vibuxer|swdyu/.test(t)) return 2;
+  if (/vidhide|filelions|peytonepre|smoothpre|minochinos|morencius/.test(t)) return 3;
+  if (/filemoon|byse/.test(t)) return 4;
+  if (/voe/.test(t)) return 6;
+  return 5;
+}
+
 async function getPelisplusStreams(media, season = null, episode = null, config = {}) {
-  const maxStreams = config.maxWebStreamsPerProvider || 2;
+  const maxStreams = config.maxWebStreamsPerProvider || 4;
   const isSeries = Boolean(season && episode);
-
-  const ranked = await searchAndMatch(media, isSeries, searchPelisplus);
-  const matched = ranked[0];
-  if (!matched || !matched.href) return [];
-
-  let targetUrl = matched.href;
-
-  if (isSeries) {
-    try {
-      const showRes = await axios.get(matched.href, { headers: { 'User-Agent': USER_AGENT }, timeout: 6000 });
-      const $ = cheerio.load(showRes.data);
-      let epHref = null;
-
-      $('a[href*="/temporada/"][href*="/capitulo/"], .seasons-episodes a, .episode-item').each((_, el) => {
-        const href = $(el).attr('href');
-        const text = $(el).text();
-        if (matchEpisode(text, href, season, episode)) {
-          epHref = href.startsWith('http') ? href : `${BASE_URL}${href}`;
-        }
-      });
-
-      if (!epHref) return [];
-      targetUrl = epHref;
-    } catch (_) {
-      return [];
-    }
-  }
+  const rawOptions = [];
+  const addOption = (url, language = 'latino', referer = `${BASE_URL}/`, server = '') => {
+    if (!url || typeof url !== 'string' || !/^https?:\/\//i.test(url)) return;
+    if (rawOptions.some((x) => x.url === url)) return;
+    rawOptions.push({ url, language, referer, server });
+  };
 
   try {
-    const pageRes = await axios.get(targetUrl, { headers: { 'User-Agent': USER_AGENT }, timeout: 6000 });
-    const html = pageRes.data;
-    if (typeof html !== 'string') return [];
+    const ranked = await searchAndMatch(media, isSeries, searchPelisplus);
+    const matched = ranked[0];
+    let targetUrl = matched?.href || null;
 
-    const rawOptions = [];
+    if (targetUrl && isSeries) {
+      try {
+        const showRes = await axios.get(targetUrl, { headers: { 'User-Agent': USER_AGENT }, timeout: 6000 });
+        const $ = cheerio.load(showRes.data);
+        let epHref = null;
 
-    // Extract video[i] matches
-    const videoMatches = [...html.matchAll(/video\[\d+\]\s*=\s*['"]([^'"]+)['"]/g)];
-    for (const m of videoMatches) {
-      const url = m[1];
-      if (url && !rawOptions.includes(url)) rawOptions.push(url);
-    }
+        $('a[href*="/temporada/"][href*="/capitulo/"], .seasons-episodes a, .episode-item').each((_, el) => {
+          const href = $(el).attr('href');
+          const text = $(el).text();
+          if (href && !href.startsWith('#') && matchEpisode(text, href, season, episode)) {
+            epHref = href.startsWith('http') ? href : `${BASE_URL}${href}`;
+          }
+        });
 
-    // Extract iframes
-    const $ = cheerio.load(html);
-    $('iframe[src], [data-video], [data-player]').each((_, el) => {
-      const src = $(el).attr('src') || $(el).attr('data-video') || $(el).attr('data-player');
-      if (src && !src.includes('google') && !src.includes('youtube') && !rawOptions.includes(src)) {
-        rawOptions.push(src);
-      }
-    });
-
-    const streamTargets = [];
-    for (const opt of rawOptions.slice(0, 4)) {
-      if (!isIpLockedServer(opt)) {
-        streamTargets.push(opt);
+        targetUrl = epHref;
+      } catch (_) {
+        targetUrl = null;
       }
     }
 
-    const promises = streamTargets.slice(0, 3).map(async (optUrl) => {
-      if (isIpLockedServer(optUrl)) return null;
-      let resolved = null;
-      let server = 'Directo';
+    if (targetUrl) {
+      try {
+        const pageRes = await axios.get(targetUrl, { headers: { 'User-Agent': USER_AGENT }, timeout: 6000 });
+        const html = typeof pageRes.data === 'string' ? pageRes.data : '';
+        if (html) {
+          for (const m of html.matchAll(/video\[\d+\]\s*=\s*['"]([^'"]+)['"]/g)) {
+            addOption(m[1], 'latino', targetUrl);
+          }
+          const $ = cheerio.load(html);
+          $('iframe[src], [data-video], [data-player]').each((_, el) => {
+            const src = $(el).attr('src') || $(el).attr('data-video') || $(el).attr('data-player');
+            if (src && !src.includes('google') && !src.includes('youtube')) {
+              addOption(src, 'latino', targetUrl);
+            }
+          });
+        }
+      } catch (_) {}
+    }
 
-      if (isVoeServerUrl(optUrl)) {
-        server = 'VOE';
-        resolved = await resolveVoe(optUrl);
-      } else if (optUrl.includes('vimeos.net') || optUrl.includes('vimeos.zip')) {
-        server = 'Vimeos';
-        resolved = await resolveVimeos(optUrl);
-      } else if (optUrl.includes('filelions')) {
-        server = 'FileLions';
-        resolved = await resolveVidhide(optUrl);
-      } else if (optUrl.includes('streamwish') || optUrl.includes('vibuxer') || optUrl.includes('swdyu')) {
-        server = 'StreamWish';
-        resolved = await resolveStreamwish(optUrl);
+    // Fallback directo a embed69 cuando la ficha de serie/película usa botones JS (#sX-eY) o no expuso video[]
+    if (rawOptions.length === 0 && media?.imdbId && /^tt\d+$/i.test(media.imdbId)) {
+      const sNum = parseInt(season, 10) || 1;
+      const ePad = String(parseInt(episode, 10) || 1).padStart(2, '0');
+      const directEmbed69 = isSeries
+        ? `https://embed69.org/f/${media.imdbId}-${sNum}x${ePad}/`
+        : `https://embed69.org/f/${media.imdbId}/`;
+      addOption(directEmbed69, 'latino', `${BASE_URL}/`, 'embed69');
+    }
+
+    if (rawOptions.length === 0) return [];
+
+    // Expandir enlaces embed69.org si aparecen entre las opciones
+    const expanded = [];
+    for (const opt of rawOptions) {
+      if (/embed69\./i.test(opt.url)) {
+        const inner = await extractEmbed69Entries(opt.url, opt.referer || `${BASE_URL}/`);
+        for (const item of inner) {
+          expanded.push({ url: item.url, language: item.language, referer: opt.url, server: item.server });
+        }
+      } else if (!isIpLockedServer(opt.url)) {
+        expanded.push(opt);
       }
+    }
 
-      if (!resolved || !resolved.url) return null;
-      const alive = await isStreamAlive(resolved.url, resolved.headers || {}, 1500);
-      if (!alive) return null;
+    if (expanded.length === 0) return [];
 
-      return buildStreamObject({
-        provider: 'pelisplus',
-        serverName: server,
-        url: resolved.url,
-        quality: resolved.quality || '1080p',
-        language: 'latino',
-        season,
-        episode,
-        headers: resolved.headers,
-        subtitles: resolved.subtitles
-      });
+    const seenEmbeds = new Set();
+    const candidates = expanded.filter((c) => {
+      if (!c.url || seenEmbeds.has(c.url) || isIpLockedServer(c.url)) return false;
+      seenEmbeds.add(c.url);
+      return true;
     });
 
-    const streams = (await Promise.all(promises)).filter(Boolean);
+    candidates.sort((a, b) => {
+      const diffLang = getLangPriority(a.language) - getLangPriority(b.language);
+      if (diffLang !== 0) return diffLang;
+      return getServerPriority(a.url, a.server) - getServerPriority(b.url, b.server);
+    });
+
+    const settled = await Promise.allSettled(
+      candidates.slice(0, 6).map(async (cand) => {
+        const res = await resolveEmbed(cand.url, { referer: cand.referer || `${BASE_URL}/`, allowVoe: true });
+        if (!res || !res.url) return null;
+        return buildStreamObject({
+          provider: 'pelisplus',
+          serverName: res.serverName || detectServerLabel(cand.url),
+          url: res.url,
+          quality: res.quality || '1080p',
+          language: cand.language,
+          season,
+          episode,
+          headers: res.headers,
+          subtitles: res.subtitles
+        });
+      })
+    );
+
+    const streams = [];
+    const seenUrls = new Set();
+    for (const r of settled) {
+      if (r.status !== 'fulfilled' || !r.value || !r.value.url) continue;
+      if (seenUrls.has(r.value.url)) continue;
+      seenUrls.add(r.value.url);
+      streams.push(r.value);
+    }
+
     return streams.slice(0, maxStreams);
-  } catch (err) {
+  } catch (_) {
     return [];
   }
 }

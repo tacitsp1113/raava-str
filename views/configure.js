@@ -103,6 +103,10 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
   .opcion.grande div b { display: block; color: inherit; }
   .badge-top { font-size: 10px; font-weight: 800; background: rgba(0, 210, 255, 0.18); border: 1px solid var(--cian); color: #38bdf8; padding: 2px 7px; border-radius: 999px; margin-left: 6px; letter-spacing: 0.04em; display: inline-flex; align-items: center; vertical-align: middle; }
   .badge-rank { font-size: 10px; font-weight: 800; background: var(--cian); color: #040914; padding: 2px 7px; border-radius: 999px; margin-left: 6px; letter-spacing: 0.04em; display: inline-flex; align-items: center; vertical-align: middle; }
+  .badge-iplock { font-size: 10px; font-weight: 800; background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(244, 63, 94, 0.45); color: #fda4af; padding: 2px 7px; border-radius: 999px; margin-left: 6px; letter-spacing: 0.03em; display: inline-flex; align-items: center; vertical-align: middle; }
+  .opcion.iplock-item:not(.on) { border-color: rgba(244, 63, 94, 0.32); background: rgba(244, 63, 94, 0.05); }
+  .aviso-iplock { background: rgba(244, 63, 94, 0.08); border: 1px solid rgba(244, 63, 94, 0.35); color: #fecdd3; border-radius: 18px; padding: 14px 18px; font-size: 13px; line-height: 1.6; margin-bottom: 18px; }
+  .aviso-iplock b { color: #fff; }
   .pill-acronimo { font-size: 10px; font-weight: 800; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); color: #94a3b8; padding: 2px 6px; border-radius: 6px; margin-right: 6px; font-family: monospace; letter-spacing: 0.05em; display: inline-flex; align-items: center; vertical-align: middle; }
   .opcion.on .pill-acronimo { background: rgba(56, 189, 248, 0.2); border-color: rgba(56, 189, 248, 0.4); color: #38bdf8; }
   .caja-url { display: flex; gap: 10px; align-items: center; background: #040813; border: 1px solid var(--borde); border-radius: 16px; padding: 8px 8px 8px 16px; margin-top: 14px; }
@@ -187,6 +191,11 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
       <section class="vista" id="v-fuentes">
         <div class="encabezado"><h1>Sitios</h1><p>Selecciona hasta 14 fuentes activas entre Latino y Alemán. El orden en el que las selecciones define su prioridad en Stremio (la fuente con Prioridad #1 aparecerá primero en tus resultados).</p></div>
         <div class="aviso"><span>ⓘ</span><div>Todos los raspadores entregan streaming directo HTTPS bajo el nombre <b>${baseUrl.includes('vercel.app') ? 'TACIT ANIME' : 'TACIT CINEMA'}</b>. El apartado <b>🇩🇪 Alemán (GerDub)</b> es opcional: no se activa solo a menos que tú lo elijas aquí abajo. Las insignias <b>Prioridad #N</b> indican tu orden de preferencia.</div></div>
+        <div class="aviso-iplock">
+          <div><b>🔒 Bloqueo IP / Cloud (qué NO podemos pasar en Render ni Vercel):</b></div>
+          <div style="margin-top:4px;">• <b>Servidores de video bloqueados en la nube:</b> <b>Fastream</b>, <b>Dropload</b> (dropcdn), <b>Doodstream</b>, <b>Nupload</b> (nupload.my/watch) y <b>LuluStream</b> atan el enlace a la IP del servidor (error 403 en tu TV/teléfono); <b>Netu / Waaw / HQQ</b> exige hCaptcha + reCAPTCHA v3; y <b>OkRu</b> firma <code>srcIp</code> + Chrome UA.</div>
+          <div style="margin-top:4px;">• <b>Servidores que SÍ pasan en Render y Vercel:</b> <b>Vimeos</b>, <b>Paulinito</b>, <b>Ufoload</b>, <b>EmbedOrigin</b>, <b>StreamWish</b> (playnixes vía relay), <b>VidHide</b> (peytonepre/smoothpre vía relay), <b>FileMoon</b>, <b>Mp4Upload</b>, <b>Uqload</b> y <b>VOE ⚠️ (Puede fallar)</b>. Los sitios marcados con <b>🔒 Bloqueo IP / Cloud</b> dependen de hosts bloqueados, Cloudflare o están caídos.</div>
+        </div>
         <div class="tarjeta" id="cuotas-idioma">
           <header style="margin-bottom:10px;">
             <div>
@@ -247,31 +256,31 @@ const PROVEEDORES_LISTA = [
   { id: 'serieslan', nombre: 'SeriesLan (Películas y Series · Vimeos)', grupo: 'peliculas' },
   { id: 'hackstore', nombre: 'HackStore (Vimeos / Directo)', grupo: 'peliculas' },
   { id: 'seriesflix', nombre: 'SeriesFlix / PelisFlix (VOE · Series y Películas)', grupo: 'peliculas' },
-  { id: 'areshd', nombre: 'AresHD (Netu 720p)', grupo: 'peliculas' },
+  { id: 'areshd', nombre: 'AresHD (StreamWish/VidHide/FileMoon/VOE)', grupo: 'peliculas' },
   { id: 'moviebox', nombre: 'MovieBox (⚠️ Baja calidad · 360p/480p)', grupo: 'peliculas' },
 
-  // ⚠️ LIMITADOS / BLOQUEADOS / CAÍDOS EN RENDER (útiles solo en Nuvio local o con proxy)
-  { id: 'pelispedia', nombre: 'PelisPedia (⚠️ Hosts IP-Lock en Render)', grupo: 'peliculas' },
-  { id: 'seriesmetro', nombre: 'SeriesMetro (⚠️ Hosts IP-Lock / Caído)', grupo: 'peliculas' },
-  { id: 'pelisplus', nombre: 'PelisPlus (⚠️ Embed69 IP-Lock en Render)', grupo: 'peliculas' },
-  { id: 'gnula', nombre: 'Gnula (⚠️ StreamWish/VidHide en Render)', grupo: 'peliculas' },
-  { id: 'homecine', nombre: 'HomeCine (⚠️ Hosts pausados en Render)', grupo: 'peliculas' },
-  { id: 'allcalidad', nombre: 'AllCalidad (⚠️ Sin enlaces activos en Render)', grupo: 'peliculas' },
-  { id: 'allpeliculasse', nombre: 'AllPeliculas (⚠️ Sin enlaces activos en Render)', grupo: 'peliculas' },
-  { id: 'tioplus', nombre: 'TioPlus (⚠️ Sin resultados recientes)', grupo: 'peliculas' },
-  { id: 'unlimplay', nombre: 'UnlimPlay (⚠️ Sin embeds activos)', grupo: 'peliculas' },
-  { id: 'cinehdplus', nombre: 'CineHdPlus (⚠️ Timeout en Render)', grupo: 'peliculas' },
-  { id: 'peliserieshoy', nombre: 'PelisSeriesHoy', grupo: 'peliculas' },
-  { id: 'entrepeliculasyseries', nombre: 'EntrePeliculasYSeries', grupo: 'peliculas' },
-  { id: 'vitaminagg', nombre: 'VitaminaGG', grupo: 'peliculas' },
-  { id: 'vimeus', nombre: 'Vimeus', grupo: 'peliculas' },
-  { id: 'peliculasflix', nombre: 'PeliculasFlix (⚠️ Dominio caído)', grupo: 'peliculas' },
-  { id: 'pelisgo', nombre: 'PelisGo (⚠️ Dominio caído)', grupo: 'peliculas' },
+  // ⚠️ LIMITADOS / BLOQUEADOS POR IP / CLOUDFLARE / CAÍDOS EN RENDER Y VERCEL
+  { id: 'pelispedia', nombre: 'PelisPedia (Solo Fastream IP-Lock)', grupo: 'peliculas', cloudBlocked: true },
+  { id: 'seriesmetro', nombre: 'SeriesMetro (Fastream IP-Lock)', grupo: 'peliculas', cloudBlocked: true },
+  { id: 'pelisplus', nombre: 'PelisPlus (Embed69 · StreamWish/VidHide/VOE)', grupo: 'peliculas' },
+  { id: 'gnula', nombre: 'Gnula (StreamWish/VidHide/FileMoon/VOE)', grupo: 'peliculas' },
+  { id: 'homecine', nombre: 'HomeCine (Solo Fastream IP-Lock)', grupo: 'peliculas', cloudBlocked: true },
+  { id: 'allcalidad', nombre: 'AllCalidad (Timeout / Sin enlaces)', grupo: 'peliculas', cloudBlocked: true },
+  { id: 'allpeliculasse', nombre: 'AllPeliculas (Timeout / Sin enlaces)', grupo: 'peliculas', cloudBlocked: true },
+  { id: 'tioplus', nombre: 'TioPlus (Sin enlaces activos)', grupo: 'peliculas', cloudBlocked: true },
+  { id: 'unlimplay', nombre: 'UnlimPlay (Sin embeds activos)', grupo: 'peliculas', cloudBlocked: true },
+  { id: 'cinehdplus', nombre: 'CineHdPlus (VOE)', grupo: 'peliculas' },
+  { id: 'peliserieshoy', nombre: 'PelisSeriesHoy (Error TLS / Caído)', grupo: 'peliculas', cloudBlocked: true },
+  { id: 'entrepeliculasyseries', nombre: 'EntrePeliculasYSeries (Cloudflare 403)', grupo: 'peliculas', cloudBlocked: true },
+  { id: 'vitaminagg', nombre: 'VitaminaGG (Sin enlaces activos)', grupo: 'peliculas', cloudBlocked: true },
+  { id: 'vimeus', nombre: 'Vimeus (Dominio aparcado /lander)', grupo: 'peliculas', cloudBlocked: true },
+  { id: 'peliculasflix', nombre: 'PeliculasFlix (pelisflixhd.blog · Nupload IP-Lock / Desactivado)', grupo: 'peliculas', cloudBlocked: true },
+  { id: 'pelisgo', nombre: 'PelisGo (Hosts bloqueados / Inestable)', grupo: 'peliculas', cloudBlocked: true },
 
   // ⛩️ ANIME (Audio Latino y Subtitulado)
   { id: 'latanime', nombre: 'LatAnime (Limpio Latino)', grupo: 'anime' },
   { id: 'katanime', nombre: 'KatAnime (Limpio HD)', grupo: 'anime' },
-  { id: 'animejl', nombre: 'AnimeJL (Directo)', grupo: 'anime' },
+  { id: 'animejl', nombre: 'AnimeJL (Cloudflare intermitente)', grupo: 'anime', cloudBlocked: true },
   { id: 'monoschinos', nombre: 'MonosChinos', grupo: 'anime' },
   { id: 'henaojara', nombre: 'Henaojara', grupo: 'anime' },
   { id: 'jkanime', nombre: 'JKAnime', grupo: 'anime' },
@@ -280,6 +289,7 @@ const PROVEEDORES_LISTA = [
 
   // 📺 CARICATURAS Y RETRO
   { id: 'lacartoons', nombre: 'LACartoons (Retro Latino)', grupo: 'caricaturas' },
+  { id: 'danimados', nombre: 'Danimados (Caricaturas y Animación · StreamWish/VidHide)', grupo: 'caricaturas' },
 
   // 🎭 DORAMAS (Dramas Asiáticos)
   { id: 'doramasyt', nombre: 'DoramasYT (Doramas y Películas · FileMoon/VOE/Uqload)', grupo: 'doramas' },
@@ -331,6 +341,7 @@ const DEFAULT_RENDER_TOP = [
   'hackstore',
   'seriesflix',
   'lacartoons',
+  'danimados',
   'tioanime'
 ];
 
@@ -342,6 +353,7 @@ const DEFAULT_VERCEL_TOP = [
   'henaojara',
   'animeav1',
   'lacartoons',
+  'danimados',
   'doramasyt',
   'doramasflix',
   'mundodonghua',
@@ -475,7 +487,7 @@ function guardar() {
 const ACRONIMOS = {
   pelispanda: 'PP', cinecalidad: 'CC', cuevana: 'CV', hackstore: 'HS', repelishd: 'RH',
   seriesflix: 'SF', pelispedia: 'PD', seriesmetro: 'SM', allcalidad: 'AC', pelishax: 'PH',
-  lamovie: 'LM', pelisplus: 'PL', lacartoons: 'LC', tioanime: 'TA', allpeliculasse: 'AP',
+  lamovie: 'LM', pelisplus: 'PL', lacartoons: 'LC', danimados: 'DA', tioanime: 'TA', allpeliculasse: 'AP',
   doramasflix: 'DF', doramasyt: 'DY', mundodonghua: 'MD', reydonghua: 'RD', donghualife: 'DL',
   jkanime: 'JK', latanime: 'LA', katanime: 'KA', animejl: 'AJ', monoschinos: 'MC',
   henaojara: 'HJ', animeav1: 'AV', moviebox: 'MB', serieslan: 'SL',
@@ -544,8 +556,11 @@ function pintarFuentes() {
         } else if (topPos >= 0) {
           badge = '<span class="badge-top">' + (IS_VERCEL ? '⚡ #' : '⭐ #') + (topPos + 1) + ' TOP</span>';
         }
+        if (p.cloudBlocked) {
+          badge += '<span class="badge-iplock">🔒 Bloqueo IP / Cloud</span>';
+        }
 
-        return '<div class="opcion ' + (isAct ? 'on' : '') + '" data-prov="' + esc(p.id) + '">' +
+        return '<div class="opcion ' + (isAct ? 'on' : '') + (p.cloudBlocked ? ' iplock-item' : '') + '" data-prov="' + esc(p.id) + '">' +
           CHECK + '<span class="pill-acronimo">' + acr + '</span>' + esc(p.nombre) + badge +
           '</div>';
       }).join('') +

@@ -2,7 +2,7 @@ const express = require('express');
 const path = require('path');
 const { getRouter } = require('stremio-addon-sdk');
 const { addonInterface, manifest, resolveStreams, parseConfig, DEFAULT_CONFIG } = require('./addon');
-const { getHlsRelayPlaylist } = require('./services/extractors/validator');
+const { getHlsRelayPlaylist, decodeHlsRelayToken, fetchLeafTiktokPlaylist } = require('./services/extractors/validator');
 const { renderConfigPage } = require('./views/configure');
 
 const app = express();
@@ -48,6 +48,21 @@ app.get('/hls/:id.m3u8', (req, res) => {
   res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300');
   res.send(text);
+});
+
+// Endpoint stateless (para Vercel serverless y fallback sin estado en memoria)
+app.get('/hls/r/:token.m3u8', async (req, res) => {
+  const payload = decodeHlsRelayToken(req.params.token);
+  if (!payload) {
+    return res.status(400).type('text/plain').send('#EXTM3U\n');
+  }
+  const relay = await fetchLeafTiktokPlaylist(payload.url, payload.headers, 3500);
+  if (!relay || !relay.text) {
+    return res.status(404).type('text/plain').send('#EXTM3U\n');
+  }
+  res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.send(relay.text);
 });
 
 function getCustomManifest(isVercel, qInfo = null, streamInfo = null, provInfo = null) {
@@ -110,7 +125,7 @@ app.get('/:configuration/stream/:type/:id.json', async (req, res) => {
 
   try {
     const cleanId = id.replace('.json', '');
-    const relayBase = isVercel ? null : getPublicBaseUrl(req);
+    const relayBase = getPublicBaseUrl(req);
     const result = await resolveStreams(type, cleanId, configParam, isVercel, relayBase);
     res.json(result);
   } catch (err) {
@@ -129,7 +144,7 @@ app.get('/stream/:type/:id.json', async (req, res) => {
 
   try {
     const cleanId = id.replace('.json', '');
-    const relayBase = isVercel ? null : getPublicBaseUrl(req);
+    const relayBase = getPublicBaseUrl(req);
     const result = await resolveStreams(type, cleanId, null, isVercel, relayBase);
     res.json(result);
   } catch (err) {

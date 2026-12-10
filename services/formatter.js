@@ -118,6 +118,7 @@ const PROVIDER_ACRONYMS = {
   lamovie: 'LM',
   pelisplus: 'PL',
   lacartoons: 'LC',
+  danimados: 'DA',
   tioanime: 'TA',
   allpeliculasse: 'AP',
   doramasflix: 'DF',

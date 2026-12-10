@@ -281,10 +281,37 @@ function isIpLockedServer(url) {
     return IP_LOCKED_DOMAINS.some(domain => lower.includes(domain));
 }
 
-const STREAM_RELAY_HOST_RE = /(?:playnixes|vibuxer|peytonepre|smoothpre)\.com\/stream\//i;
+const STREAM_RELAY_HOST_RE = /(?:playnixes|vibuxer|peytonepre|smoothpre|morencius)\.com\/stream\//i;
 
 function isStreamRelayLockedUrl(url) {
     return Boolean(url && typeof url === 'string' && STREAM_RELAY_HOST_RE.test(url));
+}
+
+function encodeHlsRelayToken(url, headers = {}) {
+    if (!isStreamRelayLockedUrl(url)) return null;
+    try {
+        const payload = { u: url };
+        if (headers && typeof headers.Referer === 'string') payload.r = headers.Referer;
+        if (headers && typeof headers.Origin === 'string') payload.o = headers.Origin;
+        return Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+    } catch (_) {
+        return null;
+    }
+}
+
+function decodeHlsRelayToken(token) {
+    if (!token || typeof token !== 'string' || token.length > 1500) return null;
+    try {
+        const parsed = JSON.parse(Buffer.from(token, 'base64url').toString('utf8'));
+        if (!parsed || typeof parsed.u !== 'string' || !/^https?:\/\//i.test(parsed.u)) return null;
+        if (!isStreamRelayLockedUrl(parsed.u)) return null;
+        const headers = { 'User-Agent': DEFAULT_UA };
+        if (typeof parsed.r === 'string' && /^https?:\/\//i.test(parsed.r)) headers.Referer = parsed.r;
+        if (typeof parsed.o === 'string' && /^https?:\/\//i.test(parsed.o)) headers.Origin = parsed.o;
+        return { url: parsed.u, headers };
+    } catch (_) {
+        return null;
+    }
 }
 
 function saveHlsRelayPlaylist(m3u8Text) {
@@ -362,6 +389,8 @@ module.exports = {
     parseQualityFromM3u8,
     classifyResolution,
     isStreamRelayLockedUrl,
+    encodeHlsRelayToken,
+    decodeHlsRelayToken,
     saveHlsRelayPlaylist,
     getHlsRelayPlaylist,
     fetchLeafTiktokPlaylist

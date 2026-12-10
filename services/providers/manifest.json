@@ -665,6 +665,17 @@
       "contentLanguage": ["es"]
     },
     {
+      "id": "danimados",
+      "name": "Danimados",
+      "description": "Caricaturas, series y peliculas animadas en Latino desde Danimados (StreamWish/VidHide/FileMoon/VOE).",
+      "version": "2.0.0",
+      "author": "TACIT",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "danimados.js",
+      "enabled": true,
+      "contentLanguage": ["es"]
+    },
+    {
       "id": "tioanime",
       "name": "TioAnime",
       "description": "Anime y peliculas de anime desde TioAnime.",
