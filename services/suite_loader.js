@@ -191,7 +191,7 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
           // NOTA PARA EL FUTURO (Oracle Cloud Free Tier / VPS):
           // Con proxy HLS re-streamer en Oracle Cloud (10 TB gratis), descomentar para reactivar.
           // ========================================================
-          const SERVIDORES_PAUSADOS = ['fastream', 'dropload', 'dropcdn', 'dr0pstream', 'superplayer', 'supercdn', 'doodstream', 'dood.'];
+          const SERVIDORES_PAUSADOS = ['fastream', 'dropload', 'dropcdn', 'dr0pstream', 'superplayer', 'supercdn', 'doodstream', 'dood.', 'nupload.my', 'ibra.lat'];
           if (SERVIDORES_PAUSADOS.some(p => urlLower.includes(p))) {
             pausedSkipped++;
             continue;

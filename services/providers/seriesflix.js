@@ -5,7 +5,6 @@ const { buildStreamObject } = require('../formatter');
 const { resolveVoe, isVoeServerUrl } = require('../extractors/voe');
 const { resolveVimeos } = require('../extractors/vimeos');
 const { resolveStreamwish, resolveVidhide } = require('../extractors/vidhide');
-const { resolveNupload } = require('../extractors/nupload');
 const { isStreamAlive, isIpLockedServer } = require('../extractors/validator');
 
 const BASES = ['https://seriesflixhd.cfd', 'https://seriesflixhd.pw', 'https://seriesflixhd.ink'];
@@ -252,9 +251,6 @@ async function getSeriesFlixStreams(media, season = null, episode = null, config
           } else if (isVoeServerUrl(btn.url)) {
             server = 'VOE';
             resolved = await resolveVoe(btn.url);
-          } else if (btn.url.includes('nupload.my')) {
-            server = 'Nupload';
-            resolved = await resolveNupload(btn.url);
           }
 
           if (resolved && resolved.url) {

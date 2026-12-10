@@ -467,7 +467,7 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
     // Cuando se configure un proxy HLS re-streamer en Oracle, basta con vaciar
     // este arreglo o comentar los servidores para reactivarlos al 100%.
     // ========================================================
-    const SERVIDORES_PAUSADOS = ['fastream', 'dropload', 'dropcdn', 'dr0pstream', 'superplayer', 'supercdn', 'doodstream', 'dood.'];
+    const SERVIDORES_PAUSADOS = ['fastream', 'dropload', 'dropcdn', 'dr0pstream', 'superplayer', 'supercdn', 'doodstream', 'dood.', 'nupload.my', 'ibra.lat'];
     const srvName = (s.server || '').toLowerCase();
     const titleLower = (s.title || '').toLowerCase();
     if (SERVIDORES_PAUSADOS.some(p => srvName.includes(p) || urlLower.includes(p) || titleLower.includes(p))) {

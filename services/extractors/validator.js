@@ -132,10 +132,10 @@ function parseHlsMasterInfo(m3u8Text, baseUrl = null) {
     }
 
     const singleUrl = rawVariants.length === 1 && rawVariants[0].url && /^https?:\/\//i.test(rawVariants[0].url)
-    ? rawVariants[0].url
-    : null;
+        ? rawVariants[0].url
+        : null;
 
-  return { quality: bestQuality, bestUrl, singleUrl, variants: distinctVariants };
+    return { quality: bestQuality, bestUrl, singleUrl, variants: distinctVariants };
 }
 
 /**
@@ -264,6 +264,8 @@ const IP_LOCKED_DOMAINS = [
     'lulustream',
     'doodstream',
     'dood.',
+    'nupload.my',
+    'ibra.lat',
     'careercoachingtips',
     'zilla-networks',
     'superplayer',
