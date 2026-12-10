@@ -8,6 +8,7 @@ const { resolveStreamwish, resolveVidhide } = require('../extractors/vidhide');
 const { isStreamAlive, isIpLockedServer } = require('../extractors/validator');
 
 const BASES = ['https://seriesflixhd.cfd', 'https://seriesflixhd.pw', 'https://seriesflixhd.ink'];
+const PELISFLIX_BASE = 'https://pelisflix.bio';
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
 // In-memory cache con TTL de 15 minutos
@@ -209,9 +210,154 @@ function getServerTier(url) {
   return 5;
 }
 
+function unwrapEmbedUrl(rawUrl) {
+  if (!rawUrl || !rawUrl.startsWith('http')) return '';
+  try {
+    const u = new URL(rawUrl);
+    if (u.hostname.includes('nupload.') && u.pathname.includes('/iframe')) {
+      const inner = u.searchParams.get('url');
+      if (inner && inner.startsWith('http')) return inner;
+    }
+  } catch (_) {}
+  return rawUrl;
+}
+
+function extractPelisFlixButtons(html) {
+  const buttons = [];
+  const $ = cheerio.load(html);
+  const langMap = { '0': 'Latino', '1': 'Castellano', '2': 'Subtitulado' };
+  $('select[aria-label="Idioma"] option').each((_, opt) => {
+    const val = $(opt).attr('value');
+    const lbl = audioDe($(opt).text().trim());
+    if (val !== undefined && lbl) langMap[String(val)] = lbl;
+  });
+
+  const seen = new Set();
+  $('#player-source option, select[data-player-source] option').each((_, el) => {
+    const rawVal = $(el).attr('value') || '';
+    const targetUrl = unwrapEmbedUrl(rawVal.trim());
+    if (!targetUrl || !targetUrl.startsWith('http') || seen.has(targetUrl)) return;
+    if (targetUrl.includes('nupload.my/watch') || isIpLockedServer(targetUrl)) return;
+    seen.add(targetUrl);
+
+    const langId = String($(el).attr('data-language') || '0');
+    buttons.push({
+      url: targetUrl,
+      label: $(el).text().trim(),
+      audio: langMap[langId] || 'Latino'
+    });
+  });
+
+  return buttons;
+}
+
+async function searchPelisFlixMovies(query) {
+  if (!query) return [];
+  const cacheKey = `pf_search_${query.toLowerCase().trim()}`;
+  const cached = getCached(cacheKey);
+  if (cached) return cached;
+
+  const html = await fetchHtml(`${PELISFLIX_BASE}/?s=${encodeURIComponent(query)}`);
+  if (!html) return [];
+  const $ = cheerio.load(html);
+  const results = [];
+
+  $('article').each((_, el) => {
+    const linkEl = $(el).find('h3 a[href*="/pelicula/"], a[href*="/pelicula/"]').first();
+    const href = linkEl.attr('href');
+    const title = $(el).find('h3 a, h2.Title').first().text().trim() || $(el).find('img').attr('alt')?.trim() || '';
+    const yearText = $(el).find('.card-meta, .Year, span').text();
+    const yearMatch = yearText.match(/\b(19\d\d|20\d\d)\b/);
+    const year = yearMatch ? parseInt(yearMatch[1], 10) : null;
+    if (href && title && href.includes('/pelicula/')) {
+      results.push({
+        title,
+        href: href.startsWith('http') ? href : `${PELISFLIX_BASE}${href}`,
+        year
+      });
+    }
+  });
+
+  if (results.length > 0) setCached(cacheKey, results);
+  return results;
+}
+
+async function resolveCandidateButtons(buttons, season, episode, maxStreams) {
+  if (!Array.isArray(buttons) || buttons.length === 0) return [];
+  buttons.sort((a, b) => {
+    const aLat = a.audio === 'Latino' ? -1 : 1;
+    const bLat = b.audio === 'Latino' ? -1 : 1;
+    if (aLat !== bLat) return aLat - bLat;
+    return getServerTier(a.url) - getServerTier(b.url);
+  });
+
+  const candidateTasks = buttons.slice(0, 4).map(async (btn) => {
+    try {
+      let resolved = null;
+      let server = 'Directo';
+
+      if (btn.url.includes('vimeos.net') || btn.url.includes('vimeos.zip')) {
+        server = 'Vimeos';
+        resolved = await resolveVimeos(btn.url);
+      } else if (btn.url.includes('streamwish') || btn.url.includes('vibuxer') || btn.url.includes('swdyu') || btn.url.includes('hglink')) {
+        server = 'StreamWish';
+        resolved = await resolveStreamwish(btn.url);
+      } else if (btn.url.includes('vidhide') || btn.url.includes('filelions') || btn.url.includes('callistanise') || btn.url.includes('dintezuvio')) {
+        server = 'VidHide';
+        resolved = await resolveVidhide(btn.url);
+      } else if (isVoeServerUrl(btn.url)) {
+        server = 'VOE';
+        resolved = await resolveVoe(btn.url);
+      }
+
+      if (resolved && resolved.url) {
+        const alive = await isStreamAlive(resolved.url, resolved.headers || {}, 1800);
+        if (alive) {
+          return buildStreamObject({
+            provider: 'seriesflix',
+            serverName: server,
+            url: resolved.url,
+            quality: resolved.quality || '1080p',
+            language: btn.audio || 'latino',
+            season,
+            episode,
+            headers: resolved.headers,
+            subtitles: resolved.subtitles
+          });
+        }
+      }
+    } catch (_) {}
+    return null;
+  });
+
+  const settled = await Promise.allSettled(candidateTasks);
+  const streams = [];
+  for (const s of settled) {
+    if (s.status === 'fulfilled' && s.value) {
+      streams.push(s.value);
+    }
+  }
+  return streams.slice(0, maxStreams);
+}
+
 async function getSeriesFlixStreams(media, season = null, episode = null, config = {}) {
-  if (!season || !episode) return [];
   const maxStreams = config.maxWebStreamsPerProvider || 2;
+
+  // Películas -> PelisFlix.bio (hermano de SeriesFlix) extrayendo VOE/embeds limpios
+  if (!season || !episode) {
+    try {
+      const ranked = await searchAndMatch(media, false, searchPelisFlixMovies);
+      const match = ranked[0];
+      if (!match || !match.href) return [];
+
+      const pageHtml = await fetchHtml(match.href);
+      if (!pageHtml) return [];
+      const buttons = extractPelisFlixButtons(pageHtml);
+      return await resolveCandidateButtons(buttons, null, null, maxStreams);
+    } catch (_) {
+      return [];
+    }
+  }
 
   for (const base of BASES) {
     try {
@@ -223,67 +369,8 @@ async function getSeriesFlixStreams(media, season = null, episode = null, config
       if (!epData || !epData.html) continue;
 
       const buttons = extractButtons(epData.html);
-      if (buttons.length === 0) continue;
-
-      // Ordenar botones por prioridad: Latino primero y servidores de alto ancho de banda
-      buttons.sort((a, b) => {
-        const aLat = a.audio === 'Latino' ? -1 : 1;
-        const bLat = b.audio === 'Latino' ? -1 : 1;
-        if (aLat !== bLat) return aLat - bLat;
-        return getServerTier(a.url) - getServerTier(b.url);
-      });
-
-      // Procesar en paralelo los 4 mejores candidatos
-      const candidateTasks = buttons.slice(0, 4).map(async (btn) => {
-        try {
-          let resolved = null;
-          let server = 'Directo';
-
-          if (btn.url.includes('vimeos.net') || btn.url.includes('vimeos.zip')) {
-            server = 'Vimeos';
-            resolved = await resolveVimeos(btn.url);
-          } else if (btn.url.includes('streamwish') || btn.url.includes('vibuxer') || btn.url.includes('swdyu') || btn.url.includes('hglink')) {
-            server = 'StreamWish';
-            resolved = await resolveStreamwish(btn.url);
-          } else if (btn.url.includes('vidhide') || btn.url.includes('filelions') || btn.url.includes('callistanise') || btn.url.includes('dintezuvio')) {
-            server = 'VidHide';
-            resolved = await resolveVidhide(btn.url);
-          } else if (isVoeServerUrl(btn.url)) {
-            server = 'VOE';
-            resolved = await resolveVoe(btn.url);
-          }
-
-          if (resolved && resolved.url) {
-            const alive = await isStreamAlive(resolved.url, resolved.headers || {}, 1800);
-            if (alive) {
-              return buildStreamObject({
-                provider: 'seriesflix',
-                serverName: server,
-                url: resolved.url,
-                quality: resolved.quality || '1080p',
-                language: btn.audio || 'latino',
-                season,
-                episode,
-                headers: resolved.headers,
-                subtitles: resolved.subtitles
-              });
-            }
-          }
-        } catch (_) {}
-        return null;
-      });
-
-      const settled = await Promise.allSettled(candidateTasks);
-      const streams = [];
-      for (const s of settled) {
-        if (s.status === 'fulfilled' && s.value) {
-          streams.push(s.value);
-        }
-      }
-
-      if (streams.length > 0) {
-        return streams.slice(0, maxStreams);
-      }
+      const streams = await resolveCandidateButtons(buttons, season, episode, maxStreams);
+      if (streams.length > 0) return streams;
     } catch (_) {}
   }
 

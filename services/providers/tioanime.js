@@ -4,7 +4,7 @@ const { searchAndMatch } = require('../matcher');
 const { buildStreamObject } = require('../formatter');
 const { resolveVoe, isVoeServerUrl } = require('../extractors/voe');
 const { resolveVimeos } = require('../extractors/vimeos');
-const { resolveStreamwish } = require('../extractors/vidhide');
+const { resolveVidhide, resolveStreamwish } = require('../extractors/vidhide');
 const { isStreamAlive } = require('../extractors/validator');
 
 const BASE_URL = 'https://tioanime.com';
@@ -96,7 +96,11 @@ async function getTioanimeStreams(media, season = null, episode = null, config =
       const url = Array.isArray(v) ? v[1] : v;
       return typeof url === 'string' && (
         isVoeServerUrl(url) || url.includes('vimeos') ||
-        url.includes('ok.ru') || url.includes('streamwish') || url.includes('embedsb')
+        url.includes('ok.ru') || url.includes('streamwish') ||
+        url.includes('vidhide') || url.includes('filelions') ||
+        url.includes('vibuxer') || url.includes('peytonepre') ||
+        url.includes('smoothpre') || url.includes('playnixes') ||
+        url.includes('embedsb')
       );
     });
 
@@ -123,6 +127,9 @@ async function getTioanimeStreams(media, season = null, episode = null, config =
       } else if (serverUrl.includes('streamwish') || serverUrl.includes('vibuxer') || serverUrl.includes('swdyu')) {
         serverName = 'StreamWish';
         resolved = await resolveStreamwish(serverUrl);
+      } else if (serverUrl.includes('vidhide') || serverUrl.includes('filelions') || serverUrl.includes('peytonepre') || serverUrl.includes('smoothpre') || serverUrl.includes('playnixes')) {
+        serverName = serverUrl.includes('filelions') ? 'FileLions' : 'VidHide';
+        resolved = await resolveVidhide(serverUrl);
       }
 
       if (!resolved || !resolved.url) return null;

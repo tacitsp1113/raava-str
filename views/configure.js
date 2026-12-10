@@ -239,21 +239,21 @@ const PROVEEDORES_LISTA = [
   // 🎬 PELÍCULAS Y SERIES (ESTABLES EN RENDER)
   { id: 'pelis182', nombre: 'Pelis182 (Paulinito 1080p · Latino)', grupo: 'peliculas' },
   { id: 'repelishd', nombre: 'RepelisHD (Ufoload 720p/1080p · Latino)', grupo: 'peliculas' },
-  { id: 'moviebox', nombre: 'MovieBox (Directo 1080p/4K)', grupo: 'peliculas' },
+  { id: 'pelishax', nombre: 'PelisHax (1080p · StreamWish/FileMoon/Vimeos)', grupo: 'peliculas' },
   { id: 'pelispanda', nombre: 'PelisPanda (Vimeos 720p)', grupo: 'peliculas' },
   { id: 'cinecalidad', nombre: 'CineCalidad (Vimeos 720p)', grupo: 'peliculas' },
-  { id: 'cuevana', nombre: 'Cuevana (Vimeos 720p)', grupo: 'peliculas' },
+  { id: 'cuevana', nombre: 'Cuevana (Vimeos/StreamWish/FileLions)', grupo: 'peliculas' },
   { id: 'lamovie', nombre: 'LaMovie (Vimeos 720p)', grupo: 'peliculas' },
-  { id: 'serieslan', nombre: 'SeriesLan (Vimeos · TMDB Directo)', grupo: 'peliculas' },
+  { id: 'serieslan', nombre: 'SeriesLan (Películas y Series · Vimeos)', grupo: 'peliculas' },
   { id: 'hackstore', nombre: 'HackStore (Vimeos / Directo)', grupo: 'peliculas' },
-  { id: 'seriesflix', nombre: 'SeriesFlix (VOE · Series)', grupo: 'peliculas' },
+  { id: 'seriesflix', nombre: 'SeriesFlix / PelisFlix (VOE · Series y Películas)', grupo: 'peliculas' },
   { id: 'areshd', nombre: 'AresHD (Netu 720p)', grupo: 'peliculas' },
+  { id: 'moviebox', nombre: 'MovieBox (⚠️ Baja calidad · 360p/480p)', grupo: 'peliculas' },
 
   // ⚠️ LIMITADOS / BLOQUEADOS / CAÍDOS EN RENDER (útiles solo en Nuvio local o con proxy)
   { id: 'pelispedia', nombre: 'PelisPedia (⚠️ Hosts IP-Lock en Render)', grupo: 'peliculas' },
   { id: 'seriesmetro', nombre: 'SeriesMetro (⚠️ Hosts IP-Lock / Caído)', grupo: 'peliculas' },
   { id: 'pelisplus', nombre: 'PelisPlus (⚠️ Embed69 IP-Lock en Render)', grupo: 'peliculas' },
-  { id: 'pelishax', nombre: 'PelisHax (1080p · StreamWish/FileMoon/Vimeos)', grupo: 'peliculas' },
   { id: 'gnula', nombre: 'Gnula (⚠️ StreamWish/VidHide en Render)', grupo: 'peliculas' },
   { id: 'homecine', nombre: 'HomeCine (⚠️ Hosts pausados en Render)', grupo: 'peliculas' },
   { id: 'allcalidad', nombre: 'AllCalidad (⚠️ Sin enlaces activos en Render)', grupo: 'peliculas' },
@@ -282,12 +282,12 @@ const PROVEEDORES_LISTA = [
   { id: 'lacartoons', nombre: 'LACartoons (Retro Latino)', grupo: 'caricaturas' },
 
   // 🎭 DORAMAS (Dramas Asiáticos)
-  { id: 'doramasyt', nombre: 'DoramasYT (Uqload/Streamtape)', grupo: 'doramas' },
-  { id: 'doramasflix', nombre: 'DoramasFlix', grupo: 'doramas' },
+  { id: 'doramasyt', nombre: 'DoramasYT (Doramas y Películas · FileMoon/VOE/Uqload)', grupo: 'doramas' },
+  { id: 'doramasflix', nombre: 'DoramasFlix (Doramas y Películas)', grupo: 'doramas' },
 
   // 🐉 DONGHUA (Animación China)
-  { id: 'mundodonghua', nombre: 'MundoDonghua', grupo: 'donghua' },
-  { id: 'reydonghua', nombre: 'ReyDonghua', grupo: 'donghua' },
+  { id: 'mundodonghua', nombre: 'MundoDonghua (Series y Películas)', grupo: 'donghua' },
+  { id: 'reydonghua', nombre: 'ReyDonghua / SeriesDonghua (Series y Películas)', grupo: 'donghua' },
   { id: 'donghualife', nombre: 'DonghuaLife', grupo: 'donghua' },
 
   // 🌐 ESPECIALES Y CANALES
@@ -295,7 +295,6 @@ const PROVEEDORES_LISTA = [
   { id: 'rcn', nombre: 'RCN Total (Colombia)', grupo: 'especiales' },
 
   // 🇩🇪 ALEMÁN (GerDub / Deutsch · Opcional)
-  { id: 'filmpalast', nombre: 'Filmpalast 🇩🇪 (Películas y Series · VOE)', grupo: 'aleman' },
   { id: 'hdfilme', nombre: 'HDFilme 🇩🇪 (Películas de Estreno · VOE)', grupo: 'aleman' }
 ];
 
@@ -324,7 +323,6 @@ const IS_VERCEL = BASE_URL.includes('vercel.app');
 const DEFAULT_RENDER_TOP = [
   'pelis182',
   'repelishd',
-  'moviebox',
   'pelispanda',
   'cinecalidad',
   'cuevana',
@@ -448,7 +446,7 @@ function pintarResumen() {
   $('num-calidad').textContent = config.calidades.length;
   $('chip-sitios').textContent = n + ' de ' + MAX_FUENTES + ' fuentes' + (esDefault ? ' (⭐ Recomendadas)' : '');
   if ($('chip-idiomas')) {
-    const lblDeAct = current.filter(id => id === 'filmpalast' || id === 'hdfilme').length;
+    const lblDeAct = current.filter(id => id === 'hdfilme').length;
     const txtLat = config.maxLatino === null ? 'Todos' : (config.maxLatino === 0 ? 'Oculto' : 'Máx. ' + config.maxLatino);
     const txtDe = !lblDeAct ? 'Desactivado' : (config.maxAleman === null ? 'Todos (' + lblDeAct + ' fuentes)' : (config.maxAleman === 0 ? 'Oculto' : 'Máx. ' + config.maxAleman));
     $('chip-idiomas').textContent = '🇲🇽 Latino: ' + txtLat + ' · 🇩🇪 Alemán: ' + txtDe;
@@ -481,7 +479,7 @@ const ACRONIMOS = {
   doramasflix: 'DF', doramasyt: 'DY', mundodonghua: 'MD', reydonghua: 'RD', donghualife: 'DL',
   jkanime: 'JK', latanime: 'LA', katanime: 'KA', animejl: 'AJ', monoschinos: 'MC',
   henaojara: 'HJ', animeav1: 'AV', moviebox: 'MB', serieslan: 'SL',
-  filmpalast: 'FP', hdfilme: 'HF'
+  hdfilme: 'HF'
 };
 
 const OPCIONES_CUOTA = [

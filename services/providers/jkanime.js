@@ -253,12 +253,17 @@ function buscarVideo(t, base) {
     /["']file["']\s*:\s*["']([^"']+\.(?:m3u8|mp4)[^"']*)["']/i,
     /sources\s*:\s*\[\s*["']([^"']+\.(?:m3u8|mp4)[^"']*)["']/i,
     /src\s*:\s*["']([^"']+\.(?:m3u8|mp4)[^"']*)["']/i,
-    /["'](https?:\/\/[^"'\s]+\.m3u8[^"'\s]*)["']/i,
-    /["'](https?:\/\/[^"'\s]+\.mp4[^"'\s]*)["']/i
+    /["'](https?:\/\/[^"'\s]+\.m3u8(?:[?#][^"'\s]*)?)["']/i,
+    /["'](https?:\/\/[^"'\s]+\.mp4(?:[?#][^"'\s]*)?)["']/i
   ];
   for (const f of fuentes) {
     const m = String(t || '').match(f);
-    if (m) return absoluta(m[1], base);
+    if (m) {
+      const cand = absoluta(m[1], base);
+      if (!/\.(?:css|js|png|jpe?g|webp|gif|svg|woff2?)(?:[?#]|$)/i.test(cand) && !/(?:streamtape|strtape|stape|mp4upload|ok\.ru)\/(?:e|embed|videoembed)\b/i.test(cand) && !/^https?:\/\/[^/]+\/?$/i.test(cand)) {
+        return cand;
+      }
+    }
   }
   return '';
 }
@@ -1496,7 +1501,7 @@ const LIGEROS = [
 
 async function resolverLigero(url, referer) {
   const u = absoluta(url, referer || '');
-  if (/\.(m3u8|mp4)(\?|#|$)/i.test(u)) return enlace(u, nombreServidor(u), referer ? { Referer: referer, 'User-Agent': UA } : { 'User-Agent': UA });
+  if (/\.(m3u8|mp4)(\?|#|$)/i.test(u) && !/\/(?:e|v|embed|embed-[^/]+|videoembed)\//i.test(u) && !/(?:streamtape|strtape|stape|mp4upload|voe|mixdrop|filemoon|byse|streamwish|vidhide|uqload|ok\.ru)/i.test(dominio(u))) return enlace(u, nombreServidor(u), referer ? { Referer: referer, 'User-Agent': UA } : { 'User-Agent': UA });
   const h = dominio(u);
   const servidor = LIGEROS.find(([patron]) => patron.test(h));
   if (!servidor) return [];
@@ -1542,7 +1547,7 @@ async function resolver(url, referer, profundidad) {
     if (/embed69\./.test(h)) return await resolverAgregado(await abrirEmbed69(u, referer), u, nivel);
     if (/xupalace\./.test(h) && /\/video\//.test(u)) return await resolverAgregado(await abrirXupalace(u), u, nivel);
     const servidor = SERVIDORES.find(([patron]) => patron.test(h)) || (/^https?:\/\/[^/]+\/?#[\w-]+$/.test(u) ? [null, 'Rpmvid', resolverVidstack] : null);
-    if (/\.(m3u8|mp4|mkv)(\?|#|$)/i.test(u)) {
+    if (!servidor && /\.(m3u8|mp4|mkv)(\?|#|$)/i.test(u) && !/\/(?:e|v|embed|embed-[^/]+|videoembed)\//i.test(u)) {
       salida = enlace(u, nombreServidor(u), referer ? { Referer: referer, 'User-Agent': UA } : { 'User-Agent': UA });
     } else if (servidor) {
       salida = await servidor[2](u, referer);
@@ -1850,7 +1855,7 @@ async function buscar(consulta) {
   let html = await texto(`${BASE}/buscar/${encodeURIComponent(consulta)}`);
   if (!/anime__item/i.test(html)) html = await texto(`${BASE}/buscar/${encodeURIComponent(normalizar(consulta).replace(/\s+/g, '_'))}/`);
   return conClases(html, ['anime__item']).map((item) => ({
-    nombre: limpiarHtml((item.match(/class=["'][^"']*\btitle\b[^"']*["'][^>]*>([\s\S]*?)<\/(?:h\d|div|a|span)>/i) || [])[1]),
+    nombre: limpiarHtml((item.match(/<h5[^>]*>([\s\S]*?)<\/h5>/i) || item.match(/class=["'][^"']*\btitle\b[^"']*["'][^>]*>([\s\S]*?)<\/(?:h\d|div|a|span)>/i) || [])[1]),
     url: absoluta((item.match(/<a[^>]+href=["']([^"']+)["']/i) || [])[1], BASE)
   }));
 }

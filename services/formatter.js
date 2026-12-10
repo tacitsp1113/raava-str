@@ -134,7 +134,6 @@ const PROVIDER_ACRONYMS = {
   animeav1: 'AV',
   moviebox: 'MB',
   serieslan: 'SL',
-  filmpalast: 'FP',
   hdfilme: 'HF',
   pelis182: 'P8'
 };

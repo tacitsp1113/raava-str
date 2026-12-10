@@ -165,10 +165,11 @@
     {
       "id": "doramasyt",
       "name": "DoramasYT",
-      "description": "Doramas asiaticos en Latino desde DoramasYT.",
+      "description": "Doramas y peliculas asiaticas en Latino y Subtitulado desde DoramasYT.",
       "version": "2.6.9",
       "author": "Doyrd",
       "supportedTypes": [
+        "movie",
         "tv"
       ],
       "filename": "doramasyt.js",
@@ -244,10 +245,11 @@
     {
       "id": "mundodonghua",
       "name": "MundoDonghua",
-      "description": "Donghuas (animacion china) en Español desde MundoDonghua.",
+      "description": "Donghuas (animacion china) y peliculas en Español desde MundoDonghua.",
       "version": "2.7.9",
       "author": "Doyrd",
       "supportedTypes": [
+        "movie",
         "tv"
       ],
       "filename": "mundodonghua.js",
@@ -258,11 +260,12 @@
     },
     {
       "id": "reydonghua",
-      "name": "ReyDonghua",
-      "description": "Donghuas (animacion china) en Latino desde ReyDonghua.",
-      "version": "2.6.9",
+      "name": "SeriesDonghua",
+      "description": "Donghuas (series y peliculas chinas) subtitulados desde SeriesDonghua (antes ReyDonghua).",
+      "version": "2.7.0",
       "author": "Doyrd",
       "supportedTypes": [
+        "movie",
         "tv"
       ],
       "filename": "reydonghua.js",
@@ -543,22 +546,6 @@
       ]
     },
     {
-      "id": "filmpalast",
-      "name": "Filmpalast",
-      "description": "Peliculas y series dobladas al aleman (GerDub) desde Filmpalast.to.",
-      "version": "1.0.0",
-      "author": "TACIT",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "filmpalast.js",
-      "enabled": true,
-      "contentLanguage": [
-        "de"
-      ]
-    },
-    {
       "id": "hdfilme",
       "name": "HDFilme",
       "description": "Peliculas de estreno dobladas al aleman (GerDub) desde HD-Filme / DeVideoSRC.",
@@ -588,6 +575,105 @@
       "contentLanguage": [
         "es"
       ]
+    },
+    {
+      "id": "cinecalidad",
+      "name": "CineCalidad",
+      "description": "Peliculas y series en Latino desde CineCalidad.",
+      "version": "1.0.0",
+      "author": "TACIT",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "cinecalidad.js",
+      "enabled": true,
+      "contentLanguage": ["es"]
+    },
+    {
+      "id": "cuevana",
+      "name": "Cuevana",
+      "description": "Peliculas y series en Latino desde Cuevana.",
+      "version": "1.0.0",
+      "author": "TACIT",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "cuevana.js",
+      "enabled": true,
+      "contentLanguage": ["es"]
+    },
+    {
+      "id": "lamovie",
+      "name": "LaMovie",
+      "description": "Peliculas y series en Latino desde LaMovie.",
+      "version": "1.0.0",
+      "author": "TACIT",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "lamovie.js",
+      "enabled": true,
+      "contentLanguage": ["es"]
+    },
+    {
+      "id": "hackstore",
+      "name": "Hackstore",
+      "description": "Peliculas y series en Latino desde Hackstore.",
+      "version": "1.0.0",
+      "author": "TACIT",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "hackstore.js",
+      "enabled": true,
+      "contentLanguage": ["es"]
+    },
+    {
+      "id": "repelishd",
+      "name": "RepelisHD",
+      "description": "Peliculas y series en Latino desde RepelisHD.",
+      "version": "1.0.0",
+      "author": "TACIT",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "repelishd.js",
+      "enabled": true,
+      "contentLanguage": ["es"]
+    },
+    {
+      "id": "seriesflix",
+      "name": "SeriesFlix",
+      "description": "Series desde SeriesFlix y peliculas desde PelisFlix en Latino, Castellano y Subtitulado.",
+      "version": "1.1.0",
+      "author": "TACIT",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "seriesflix.js",
+      "enabled": true,
+      "contentLanguage": ["es"]
+    },
+    {
+      "id": "pelisplus",
+      "name": "PelisPlus",
+      "description": "Peliculas y series en Latino desde PelisPlusHD.",
+      "version": "1.0.0",
+      "author": "TACIT",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "pelisplus.js",
+      "enabled": true,
+      "contentLanguage": ["es"]
+    },
+    {
+      "id": "lacartoons",
+      "name": "LACartoons",
+      "description": "Caricaturas retro en Latino desde LACartoons (solo series).",
+      "version": "1.0.0",
+      "author": "TACIT",
+      "supportedTypes": ["tv"],
+      "filename": "lacartoons.js",
+      "enabled": true,
+      "contentLanguage": ["es"]
+    },
+    {
+      "id": "tioanime",
+      "name": "TioAnime",
+      "description": "Anime y peliculas de anime desde TioAnime.",
+      "version": "1.0.0",
+      "author": "TACIT",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "tioanime.js",
+      "enabled": true,
+      "contentLanguage": ["es"]
     }
   ]
 }

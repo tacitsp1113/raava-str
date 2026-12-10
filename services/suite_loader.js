@@ -56,9 +56,17 @@ const STATIC_PROVIDERS = {
   unlimplay: () => require('./providers/unlimplay'),
   cinehdplus: () => require('./providers/cinehdplus'),
   serieslan: () => require('./providers/serieslan'),
-  filmpalast: () => require('./providers/filmpalast'),
   hdfilme: () => require('./providers/hdfilme'),
-  pelis182: () => require('./providers/pelis182')
+  pelis182: () => require('./providers/pelis182'),
+  cinecalidad: () => require('./providers/cinecalidad'),
+  cuevana: () => require('./providers/cuevana'),
+  lamovie: () => require('./providers/lamovie'),
+  hackstore: () => require('./providers/hackstore'),
+  repelishd: () => require('./providers/repelishd'),
+  seriesflix: () => require('./providers/seriesflix'),
+  pelisplus: () => require('./providers/pelisplus'),
+  lacartoons: () => require('./providers/lacartoons'),
+  tioanime: () => require('./providers/tioanime')
 };
 
 function getManifest() {
@@ -138,14 +146,39 @@ function formatTacitTitle(item, provName) {
   return `🎬 ${q} · ${srv}\n${cleanLang}\n⚡ ${provName}`;
 }
 
-async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, timeoutMs = 11000) {
+function isInvalidStreamUrl(urlLower) {
+  if (!urlLower || !/^https?:\/\//.test(urlLower) || /\s/.test(urlLower)) return true;
+  if (/^https?:\/\/[^/]+\/?$/.test(urlLower)) return true;
+  if (/\.(png|jpg|jpeg|webp|gif|ico|svg|css|js)(\?.*)?$/i.test(urlLower)) return true;
+  if (urlLower.includes('careercoachingtips') || urlLower.includes('zilla-networks') || urlLower.includes('vibuxer') || urlLower.includes('minochinos')) return true;
+  if (/(?:streamtape|strtape|stape|filemoon|voe|streamwish|vidhide|mixdrop|uqload|mp4upload|ok\.ru)[^/]*\/(?:e|v|embed|embed-[^/]+|videoembed)\b/i.test(urlLower)) return true;
+  return false;
+}
+
+function invokeUnifiedProvider(mod, scraperId, tmdbId, mediaType, sNum, eNum, media, userConfig) {
+  if (scraperId === 'repelishd' && media && typeof mod.getStreams === 'function') {
+    return Promise.resolve(mod.getStreams(media, sNum || null, eNum || null, userConfig || {}));
+  }
+  if (typeof mod.getStreams === 'function') {
+    return Promise.resolve(mod.getStreams(tmdbId, mediaType, sNum, eNum));
+  }
+  const fnKey = Object.keys(mod).find(k => /^get[A-Za-z0-9]+Streams$/.test(k) && typeof mod[k] === 'function');
+  if (fnKey && media) {
+    return Promise.resolve(mod[fnKey](media, sNum || null, eNum || null, userConfig || {}));
+  }
+  return Promise.resolve([]);
+}
+
+async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, timeoutMs = 12000, media = null, userConfig = {}) {
   const label = scraper.name || scraper.id;
   const mod = getProviderModule(scraper);
-  if (!mod || typeof mod.getStreams !== 'function') {
+  if (!mod) {
     addLog('warn', label, 'Módulo no disponible');
     return [];
   }
   const t0 = Date.now();
+  const sNum = season ? parseInt(season, 10) : undefined;
+  const eNum = episode ? parseInt(episode, 10) : undefined;
 
   return new Promise((resolve) => {
     let settled = false;
@@ -157,10 +190,7 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
       resolve([]);
     }, timeoutMs);
 
-    const sNum = season ? parseInt(season, 10) : undefined;
-    const eNum = episode ? parseInt(episode, 10) : undefined;
-
-    mod.getStreams(tmdbId, mediaType, sNum, eNum)
+    invokeUnifiedProvider(mod, scraper.id, tmdbId, mediaType, sNum, eNum, media, userConfig)
       .then((rawStreams) => {
         clearTimeout(timer);
         if (settled) return;
@@ -177,33 +207,31 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
           if (s.infoHash || s.url.startsWith('magnet:')) continue; // 100% libre de Torrents
           const urlLower = s.url.toLowerCase();
 
-          // Descartar imágenes falsas (ej. favicon.png de Mp4Upload)
-          if (/\.(png|jpg|jpeg|webp|gif|ico|svg)(\?.*)?$/i.test(urlLower)) continue;
-
-          // Descartar CDNs con bloqueo 403 o fragmentos falsos de imagen (careercoachingtips, zilla-networks, vibuxer, minochinos)
-          if (urlLower.includes('careercoachingtips') || urlLower.includes('zilla-networks') || urlLower.includes('vibuxer') || urlLower.includes('minochinos')) continue;
+          // Descartar recursos falsos (imágenes, CSS/JS, portadas raíz y páginas /e/ sin resolver)
+          if (isInvalidStreamUrl(urlLower)) continue;
 
           // ========================================================
           // PAUSA TEMPORAL DE SERVIDORES (Sin servidor proxy dedicado)
-          // - streamwish / vidhide: Desactivados por lentitud y bloqueos de dominio.
           // - fastream / dropload (dropcdn): Tienen IP-Lock estricto (403 Forbidden cuando
           //   Stremio reproduce desde una IP residencial diferente a Render).
-          // NOTA PARA EL FUTURO (Oracle Cloud Free Tier / VPS):
-          // Con proxy HLS re-streamer en Oracle Cloud (10 TB gratis), descomentar para reactivar.
           // ========================================================
           const SERVIDORES_PAUSADOS = ['fastream', 'dropload', 'dropcdn', 'dr0pstream', 'superplayer', 'supercdn', 'doodstream', 'dood.', 'nupload.my', 'ibra.lat'];
-          if (SERVIDORES_PAUSADOS.some(p => urlLower.includes(p))) {
+          const srvLower = String(s.server || s.name || s.title || '').toLowerCase();
+          if (SERVIDORES_PAUSADOS.some(p => urlLower.includes(p) || srvLower.includes(p))) {
             pausedSkipped++;
             continue;
           }
 
-          const qKey = normalizeQuality(s.quality);
-          const srv = extractServer(s.name || s.title);
-          const isVoe = srv.toLowerCase() === 'voe' || isVoeServerUrl(urlLower);
-
-          // Descartar VOE en Danimados porque el IP-lock causa error de reproducción inmediato
+          const isVoe = srvLower.includes('voe') || isVoeServerUrl(urlLower);
           if (scraper.id === 'danimados' && isVoe) continue;
 
+          // Si el módulo ya devolvió un objeto formateado por formatter.js (p. ej. cinecalidad, cuevana, repelishd)
+          if (s.qualityKey && s.provider && s.behaviorHints) {
+            mapped.push(s);
+            continue;
+          }
+
+          const srv = extractServer(s.name || s.title);
           const reqHeaders = (s.headers && Object.keys(s.headers).length > 0) ? s.headers : null;
 
           const streamObj = buildStreamObject({
@@ -243,13 +271,12 @@ async function runProviderSafe(scraper, tmdbId, mediaType, season, episode, time
 }
 
 const TORRENT_SCRAPERS = new Set(['4khdhub', 'uhdmovies', 'hdhub4u', 'showbox', 'videasy', 'vidfast', 'vidlink']);
-const BUILTIN_PROVIDERS = new Set(['cinecalidad', 'cuevana', 'seriesflix', 'hackstore', 'pelisplus', 'tioanime', 'lamovie', 'lacartoons', 'repelishd']);
-const TOP_PROVIDERS_SET = new Set(['pelispanda', 'pelishax', 'allcalidad', 'mundodonghua', 'doramasflix']);
+const TOP_PROVIDERS_SET = new Set(['pelis182', 'repelishd', 'pelispanda', 'cinecalidad', 'cuevana', 'lamovie', 'serieslan', 'hackstore', 'pelishax']);
 
 /**
- * Ejecuta la suite de raspadores según la configuración del usuario
+ * Ejecuta de forma unificada todos los raspadores de services/providers según la configuración del usuario
  */
-async function fetchSuiteStreams(tmdbId, mediaType, season, episode, isAnime, userConfig = {}) {
+async function fetchSuiteStreams(tmdbId, mediaType, season, episode, isAnime, userConfig = {}, media = null) {
   const manifest = getManifest();
   const allScrapers = manifest.scrapers || [];
 
@@ -262,7 +289,7 @@ async function fetchSuiteStreams(tmdbId, mediaType, season, episode, isAnime, us
     : (userConfig.providers?.movie || null);
 
   const targetScrapers = allScrapers.filter((s) => {
-    // 1. Filtrar por tipo soportado
+    // 1. Filtrar por tipo soportado (movie / tv)
     if (!s.supportedTypes || !s.supportedTypes.includes(manifestType)) return false;
 
     // 2. Torrents suspendidos: omitir scrapers exclusivos de torrent
@@ -270,19 +297,14 @@ async function fetchSuiteStreams(tmdbId, mediaType, season, episode, isAnime, us
       return false;
     }
 
-    // 3. Omitir si ya se ejecuta de forma nativa optimizada en buildWebTasks
-    if (BUILTIN_PROVIDERS.has(s.id)) {
-      return false;
-    }
-
-    // 4. Si el usuario especificó lista de proveedores (incluso si seleccionó 0 []), filtrar estrictamente
+    // 3. Si el usuario especificó lista de proveedores (incluso si seleccionó 0 []), filtrar estrictamente
     if (Array.isArray(userProviders)) {
       return userProviders.includes(s.id);
     }
 
-    // 5. Fallback si no hay lista configurada: solo fuentes TOP para máxima velocidad y evitar caídas
+    // 4. Fallback si no hay lista configurada: solo fuentes TOP para máxima velocidad y evitar caídas
     if (isAnime) {
-      return ['animeflv', 'mundodonghua'].includes(s.id);
+      return ['tioanime', 'monoschinos', 'mundodonghua'].includes(s.id);
     }
     return TOP_PROVIDERS_SET.has(s.id);
   });
@@ -302,13 +324,13 @@ async function fetchSuiteStreams(tmdbId, mediaType, season, episode, isAnime, us
     });
   }
 
-  const MAX_SUITE_CONCURRENCY = 12;
-  const scrapersToRun = targetScrapers.slice(0, MAX_SUITE_CONCURRENCY);
+  const MAX_UNIFIED_CONCURRENCY = 14;
+  const scrapersToRun = targetScrapers.slice(0, MAX_UNIFIED_CONCURRENCY);
 
-  addLog('info', 'Suite', `Consultando ${scrapersToRun.length} raspadores prioritarios para ${manifestType} TMDB:${tmdbId}...`);
+  addLog('info', 'Proveedores', `Consultando ${scrapersToRun.length} fuentes activas en paralelo (${manifestType})...`);
 
   const tasks = scrapersToRun.map((scraper) => {
-    return runProviderSafe(scraper, tmdbId, manifestType, season, episode, 11000);
+    return runProviderSafe(scraper, tmdbId, manifestType, season, episode, 12000, media, userConfig);
   });
 
   const settled = await Promise.allSettled(tasks);

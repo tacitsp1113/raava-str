@@ -253,12 +253,17 @@ function buscarVideo(t, base) {
     /["']file["']\s*:\s*["']([^"']+\.(?:m3u8|mp4)[^"']*)["']/i,
     /sources\s*:\s*\[\s*["']([^"']+\.(?:m3u8|mp4)[^"']*)["']/i,
     /src\s*:\s*["']([^"']+\.(?:m3u8|mp4)[^"']*)["']/i,
-    /["'](https?:\/\/[^"'\s]+\.m3u8[^"'\s]*)["']/i,
-    /["'](https?:\/\/[^"'\s]+\.mp4[^"'\s]*)["']/i
+    /["'](https?:\/\/[^"'\s]+\.m3u8(?:[?#][^"'\s]*)?)["']/i,
+    /["'](https?:\/\/[^"'\s]+\.mp4(?:[?#][^"'\s]*)?)["']/i
   ];
   for (const f of fuentes) {
     const m = String(t || '').match(f);
-    if (m) return absoluta(m[1], base);
+    if (m) {
+      const cand = absoluta(m[1], base);
+      if (!/\.(?:css|js|png|jpe?g|webp|gif|svg|woff2?)(?:[?#]|$)/i.test(cand) && !/(?:streamtape|strtape|stape|mp4upload|ok\.ru)\/(?:e|embed|videoembed)\b/i.test(cand) && !/^https?:\/\/[^/]+\/?$/i.test(cand)) {
+        return cand;
+      }
+    }
   }
   return '';
 }
@@ -1496,7 +1501,7 @@ const LIGEROS = [
 
 async function resolverLigero(url, referer) {
   const u = absoluta(url, referer || '');
-  if (/\.(m3u8|mp4)(\?|#|$)/i.test(u)) return enlace(u, nombreServidor(u), referer ? { Referer: referer, 'User-Agent': UA } : { 'User-Agent': UA });
+  if (/\.(m3u8|mp4)(\?|#|$)/i.test(u) && !/\/(?:e|v|embed|embed-[^/]+|videoembed)\//i.test(u) && !/(?:streamtape|strtape|stape|mp4upload|voe|mixdrop|filemoon|byse|streamwish|vidhide|uqload|ok\.ru)/i.test(dominio(u))) return enlace(u, nombreServidor(u), referer ? { Referer: referer, 'User-Agent': UA } : { 'User-Agent': UA });
   const h = dominio(u);
   const servidor = LIGEROS.find(([patron]) => patron.test(h));
   if (!servidor) return [];
@@ -1542,7 +1547,7 @@ async function resolver(url, referer, profundidad) {
     if (/embed69\./.test(h)) return await resolverAgregado(await abrirEmbed69(u, referer), u, nivel);
     if (/xupalace\./.test(h) && /\/video\//.test(u)) return await resolverAgregado(await abrirXupalace(u), u, nivel);
     const servidor = SERVIDORES.find(([patron]) => patron.test(h)) || (/^https?:\/\/[^/]+\/?#[\w-]+$/.test(u) ? [null, 'Rpmvid', resolverVidstack] : null);
-    if (/\.(m3u8|mp4|mkv)(\?|#|$)/i.test(u)) {
+    if (!servidor && /\.(m3u8|mp4|mkv)(\?|#|$)/i.test(u) && !/\/(?:e|v|embed|embed-[^/]+|videoembed)\//i.test(u)) {
       salida = enlace(u, nombreServidor(u), referer ? { Referer: referer, 'User-Agent': UA } : { 'User-Agent': UA });
     } else if (servidor) {
       salida = await servidor[2](u, referer);
@@ -1842,57 +1847,74 @@ async function flujoAnime(sitio, tmdbId, mediaType, season, episode) {
   return armar([].concat(...listas), encabezado(datos, tipo, temporada, episodio), sitio.fuente);
 }
 
-const FUENTE = 'ReyDonghua';
-const BASE = 'https://reydonghua.org';
+const FUENTE = 'SeriesDonghua';
+const BASE = 'https://seriesdonghua.com';
 
 async function buscar(consulta) {
-  const html = await texto(`${BASE}/buscar?q=${encodeURIComponent(consulta)}`);
+  const html = await texto(`${BASE}/buscar.php?s=${encodeURIComponent(consulta)}`, { headers: { Referer: `${BASE}/` } });
   const lista = [];
-  const patron = /<li[^>]*class=["'][^"']*\bcol\b[^"']*["'][^>]*>[\s\S]*?<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const patron = /<article[^>]*class=["'][^"']*donghua-card[^"']*["'][^>]*>[\s\S]*?<a[^>]+href=["']([^"']+)["'][^>]*title=["']([^"']+)["']/gi;
   let m;
-  while ((m = patron.exec(html))) lista.push({ nombre: limpiarHtml((m[2].match(/<h2[^>]*>([\s\S]*?)<\/h2>/i) || [])[1]), url: absoluta(m[1], BASE) });
+  while ((m = patron.exec(html))) {
+    const nombre = limpiarHtml(m[2]).replace(/^Ver\s+/i, '').replace(/\s+Sub\s+Espa[ñn]ol$/i, '').trim();
+    if (nombre && m[1]) lista.push({ nombre, url: absoluta(m[1], BASE) });
+  }
   return lista;
 }
 
 async function episodio(url, numero) {
-  const r = await pedir(url);
-  if (!r || !r.ok) return null;
-  const html = (await r.text()) || '';
-  const galletas = cookies(r);
-  const token = (html.match(/<meta[^>]+name=["']csrf-token["'][^>]+content=["']([^"']+)["']/i) || [])[1] || '';
-  const lista = (html.match(/class=["'][^"']*caplist[^"']*["'][^>]*data-ajax=["']([^"']+)["']|data-ajax=["']([^"']+)["'][^>]*class=["'][^"']*caplist/i) || []).slice(1).find(Boolean);
-  if (!lista) return null;
-  let sesion = galletas;
-  const pedirCaps = async (destino) => {
-    const respuesta = await pedir(absoluta(destino, BASE), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json, text/javascript, */*; q=0.01', Origin: BASE, Referer: url, Cookie: sesion },
-      body: `_token=${encodeURIComponent(token)}&p=1&order=1`
-    });
-    if (!respuesta || !respuesta.ok) return null;
-    sesion = cookies(respuesta) || sesion;
-    try {
-      return JSON.parse(await respuesta.text());
-    } catch (e) {
-      return null;
-    }
-  };
-  const primera = await pedirCaps(lista);
-  const caps = primera && primera.paginate_url ? await pedirCaps(primera.paginate_url) : primera;
-  const ep = ((caps && caps.caps) || []).find((c) => Number(c.episodio) === numero);
-  return ep && ep.url ? absoluta(ep.url, BASE) : null;
+  const html = await texto(url, { headers: { Referer: `${BASE}/` } });
+  if (!html) return null;
+
+  // Películas en SeriesDonghua enlazan a "...-pelicula/"
+  const movieMatch = numero === 1 && html.match(/href=["']([^"']*-pelicula\/?)["']/i);
+  if (movieMatch) return absoluta(movieMatch[1], BASE);
+
+  const epRegex = new RegExp(`href=["']([^"']*-episodio-${numero}\\/?)["']`, 'i');
+  const epMatch = html.match(epRegex);
+  if (epMatch) return absoluta(epMatch[1], BASE);
+
+  return null;
 }
 
 async function enlaces(pagina) {
-  const html = await texto(pagina, { headers: { Referer: `${BASE}/` } });
-  const lista = [];
-  const patron = /data-player=["']([^"']+)["']/gi;
+  const r = await pedir(pagina, { headers: { Referer: `${BASE}/` } });
+  if (!r || !r.ok) return [];
+  const html = (await r.text()) || '';
+  const galletas = cookies(r);
+  const token = (html.match(/<meta[^>]+name=["']csrf-token["'][^>]+content=["']([^"']+)["']/i) || [])[1] || '';
+  if (!token) return [];
+
+  const pares = [];
+  const vistos = new Set();
+  const btnRegex = /data-video-id=["'](\d+)["'][\s\S]{0,120}?data-server-index=["'](\d+)["']/gi;
   let m;
-  while ((m = patron.exec(html))) {
-    const destino = atobSeguro(m[1]).replace('https://playerwish.com', 'https://streamwish.to');
-    if (/^https?:/.test(destino)) lista.push({ url: destino });
+  while ((m = btnRegex.exec(html))) {
+    const key = `${m[1]}:${m[2]}`;
+    if (!vistos.has(key)) {
+      vistos.add(key);
+      pares.push({ video_id: Number(m[1]), server_index: Number(m[2]) });
+    }
   }
-  return lista;
+  if (!pares.length) return [];
+
+  const urls = await Promise.all(pares.slice(0, 6).map(async (par) => {
+    const resp = await json(`${BASE}/api/player/get-server`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': token,
+        'X-Requested-With': 'XMLHttpRequest',
+        Origin: BASE,
+        Referer: pagina,
+        Cookie: galletas
+      },
+      body: JSON.stringify(par)
+    });
+    return resp && resp.success && resp.embed_url ? resp.embed_url : '';
+  }));
+
+  return urls.filter((u) => /^https?:/.test(u) && !/rumble\.com/i.test(u)).map((url) => ({ url, referer: pagina }));
 }
 
 async function getStreams(tmdbId, mediaType, season, episode) {

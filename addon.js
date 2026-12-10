@@ -1,15 +1,6 @@
 const { addonBuilder } = require('stremio-addon-sdk');
 const { getMediaDetails } = require('./services/tmdb');
 const { fetchSuiteStreams } = require('./services/suite_loader');
-const { getSeriesFlixStreams } = require('./services/providers/seriesflix');
-const { getLaMovieStreams } = require('./services/providers/lamovie');
-const { getLACartoonsStreams } = require('./services/providers/lacartoons');
-const { getCinecalidadStreams } = require('./services/providers/cinecalidad');
-const { getCuevanaStreams } = require('./services/providers/cuevana');
-const { getPelisplusStreams } = require('./services/providers/pelisplus');
-const { getHackstoreStreams } = require('./services/providers/hackstore');
-const { getTioanimeStreams } = require('./services/providers/tioanime');
-const { getStreams: getRepelisHDStreams } = require('./services/providers/repelishd');
 const { appendProviderAcronyms, updateStreamQualityBadge } = require('./services/formatter');
 const { addLog } = require('./services/logger');
 const { isVoeServerUrl } = require('./services/extractors/voe');
@@ -18,7 +9,6 @@ const { inspectHlsMaster, isStreamRelayLockedUrl, fetchLeafTiktokPlaylist } = re
 const DEFAULT_RENDER_TOP = [
   'pelis182',
   'repelishd',
-  'moviebox',
   'pelispanda',
   'cinecalidad',
   'cuevana',
@@ -90,7 +80,7 @@ function capProvidersList(list, isVercel = false) {
     '4khdhub', 'uhdmovies', 'hdhub4u', 'showbox', 'videasy', 'vidfast', 'vidlink',
     'cuevana3', 'cuevana8', 'cuevanabiz',
     'areadocumental', 'documaniatv', 'sololatino', 'embed69',
-    'peliculasflix', 'pelisgo'
+    'peliculasflix', 'pelisgo', 'filmpalast'
   ]);
   const cleaned = list.filter(p => p && !DEAD_OR_TORRENTS.has(p));
 
@@ -218,37 +208,19 @@ async function resolveStreams(type, id, rawConfig, isVercel = false, relayBaseUr
     );
 
     addLog('info', 'Scrapers', `Buscando en paralelo para "${media.title}"...`);
-    const collectedStreams = [];
-
-    // Ejecutar simultáneamente los proveedores locales probados y la suite externa
-    const parallelTasks = [];
-
-    // A. Raspadores directos probados (HackStore, CineCalidad, Cuevana, PelisPlus, SeriesFlix, TioAnime)
-    parallelTasks.push(...buildWebTasks(media, season, episode, isSeries, isAnime, config));
-
-    // B. Suite de raspadores adicionales
-    if (media.tmdbId) {
-      parallelTasks.push(
-        taskWithTimeout(
-          fetchSuiteStreams(
-            media.tmdbId,
-            isSeries ? 'series' : 'movie',
-            season,
-            episode,
-            isAnime,
-            config
-          ),
-          13000
-        )
-      );
-    }
-
-    const settled = await Promise.allSettled(parallelTasks);
-    for (const res of settled) {
-      if (res.status === 'fulfilled' && Array.isArray(res.value)) {
-        collectedStreams.push(...res.value);
-      }
-    }
+    // Ejecutar de forma unificada todos los proveedores activos de services/providers/
+    const collectedStreams = await taskWithTimeout(
+      fetchSuiteStreams(
+        media.tmdbId || imdbId,
+        isSeries ? 'series' : 'movie',
+        season,
+        episode,
+        isAnime,
+        config,
+        media
+      ),
+      13500
+    );
 
     await enrichRealStreamQualities(collectedStreams, { isVercel: isVercelEffective, relayBaseUrl });
     const finalStreams = processAndFilterStreams(collectedStreams, config, isSeries, isVercelEffective);
@@ -296,89 +268,6 @@ function taskWithTimeout(taskPromise, ms = 12000) {
     taskPromise,
     new Promise(resolve => setTimeout(() => resolve([]), ms))
   ]);
-}
-
-function runNativeTask(label, media, isSeries, season, episode, fetcher, timeoutMs = 12000) {
-  let finished = false;
-  const t0 = Date.now();
-  const suffix = isSeries ? `(T${season}E${episode})` : '';
-  addLog('info', label, `Buscando "${media.title}" ${suffix}...`);
-
-  const work = Promise.resolve()
-    .then(() => fetcher())
-    .then((s) => {
-      if (finished) return [];
-      finished = true;
-      const list = Array.isArray(s) ? s : [];
-      const elapsed = Date.now() - t0;
-      if (list.length > 0) {
-        addLog('success', label, `Encontrados ${list.length} streams en ${elapsed}ms`, list.map(x => ({ server: x.server || 'Directo', quality: x.qualityKey || '1080p' })));
-      } else {
-        addLog('warn', label, `Sin resultados en ${elapsed}ms`);
-      }
-      return list;
-    })
-    .catch((e) => {
-      if (finished) return [];
-      finished = true;
-      addLog('error', label, `Error: ${e.message}`);
-      return [];
-    });
-
-  const timeout = new Promise((resolve) => {
-    setTimeout(() => {
-      if (!finished) {
-        finished = true;
-        addLog('warn', label, `Sin resultados (timeout ${timeoutMs}ms)`);
-      }
-      resolve([]);
-    }, timeoutMs);
-  });
-
-  return Promise.race([work, timeout]);
-}
-
-/**
- * Genera las tareas de consulta para proveedores web externos
- */
-function buildWebTasks(media, season, episode, isSeries, isAnime, config) {
-  const providerTasks = [];
-  const activeProviders = isSeries
-    ? (config.providers?.series || DEFAULT_CONFIG.providers.series)
-    : (config.providers?.movie || DEFAULT_CONFIG.providers.movie);
-
-  const shouldRun = (prov) => Array.isArray(activeProviders) && activeProviders.includes(prov);
-  const TASK_TIMEOUT = 12000;
-
-  if (shouldRun('cinecalidad')) {
-    providerTasks.push(runNativeTask('CineCalidad', media, isSeries, season, episode, () => getCinecalidadStreams(media, season, episode, config), TASK_TIMEOUT));
-  }
-  if (shouldRun('cuevana')) {
-    providerTasks.push(runNativeTask('Cuevana', media, isSeries, season, episode, () => getCuevanaStreams(media, season, episode, config), TASK_TIMEOUT));
-  }
-  if (isSeries && shouldRun('seriesflix')) {
-    providerTasks.push(runNativeTask('SeriesFlix', media, isSeries, season, episode, () => getSeriesFlixStreams(media, season, episode, config), TASK_TIMEOUT));
-  }
-  if (shouldRun('hackstore')) {
-    providerTasks.push(runNativeTask('Hackstore', media, isSeries, season, episode, () => getHackstoreStreams(media, season, episode, config), TASK_TIMEOUT));
-  }
-  if (shouldRun('pelisplus')) {
-    providerTasks.push(runNativeTask('PelisPlus', media, isSeries, season, episode, () => getPelisplusStreams(media, season, episode, config), TASK_TIMEOUT));
-  }
-  if (shouldRun('tioanime')) {
-    providerTasks.push(runNativeTask('TioAnime', media, isSeries, season, episode || 1, () => getTioanimeStreams(media, season, episode, config), TASK_TIMEOUT));
-  }
-  if (shouldRun('lamovie')) {
-    providerTasks.push(runNativeTask('LaMovie', media, isSeries, season, episode, () => getLaMovieStreams(media, season, episode, config), TASK_TIMEOUT));
-  }
-  if (shouldRun('repelishd')) {
-    providerTasks.push(runNativeTask('RepelisHD', media, isSeries, season, episode, () => getRepelisHDStreams(media, season, episode, config), TASK_TIMEOUT));
-  }
-  if (isSeries && shouldRun('lacartoons')) {
-    providerTasks.push(runNativeTask('LACartoons', media, isSeries, season, episode, () => getLACartoonsStreams(media, season, episode, config), TASK_TIMEOUT));
-  }
-
-  return providerTasks;
 }
 
 /**
@@ -449,8 +338,11 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
     if (!s || !s.url) return false;
     const urlLower = s.url.toLowerCase();
 
-    // Descartar imágenes falsas (ej. favicon.png) y CDNs con bloqueo 403 / trampas de imágenes (careercoachingtips, zilla-networks, vibuxer, minochinos)
-    if (/\.(png|jpg|jpeg|webp|gif|ico|svg)(\?.*)?$/i.test(urlLower) ||
+    // Descartar imágenes/CSS/JS falsos, espacios sin codificar, portadas sin ruta, páginas /e/ sin resolver y CDNs con bloqueo 403
+    if (/\s/.test(urlLower) ||
+        /\.(png|jpg|jpeg|webp|gif|ico|svg|css|js)(\?.*)?$/i.test(urlLower) ||
+        /^https?:\/\/[^/]+\/?$/.test(urlLower) ||
+        /(?:streamtape|strtape|stape|filemoon|voe|streamwish|vidhide|mixdrop|uqload|mp4upload|ok\.ru)[^/]*\/(?:e|v|embed|embed-[^/]+|videoembed)\b/i.test(urlLower) ||
         urlLower.includes('careercoachingtips') ||
         urlLower.includes('zilla-networks') ||
         urlLower.includes('vibuxer') ||

@@ -253,12 +253,17 @@ function buscarVideo(t, base) {
     /["']file["']\s*:\s*["']([^"']+\.(?:m3u8|mp4)[^"']*)["']/i,
     /sources\s*:\s*\[\s*["']([^"']+\.(?:m3u8|mp4)[^"']*)["']/i,
     /src\s*:\s*["']([^"']+\.(?:m3u8|mp4)[^"']*)["']/i,
-    /["'](https?:\/\/[^"'\s]+\.m3u8[^"'\s]*)["']/i,
-    /["'](https?:\/\/[^"'\s]+\.mp4[^"'\s]*)["']/i
+    /["'](https?:\/\/[^"'\s]+\.m3u8(?:[?#][^"'\s]*)?)["']/i,
+    /["'](https?:\/\/[^"'\s]+\.mp4(?:[?#][^"'\s]*)?)["']/i
   ];
   for (const f of fuentes) {
     const m = String(t || '').match(f);
-    if (m) return absoluta(m[1], base);
+    if (m) {
+      const cand = absoluta(m[1], base);
+      if (!/\.(?:css|js|png|jpe?g|webp|gif|svg|woff2?)(?:[?#]|$)/i.test(cand) && !/(?:streamtape|strtape|stape|mp4upload|ok\.ru)\/(?:e|embed|videoembed)\b/i.test(cand) && !/^https?:\/\/[^/]+\/?$/i.test(cand)) {
+        return cand;
+      }
+    }
   }
   return '';
 }
