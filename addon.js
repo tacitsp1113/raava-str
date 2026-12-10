@@ -55,6 +55,7 @@ const DEFAULT_CONFIG = {
   },
   qualities: ['4k', '1080p', '720p'],
   filtrarMuertos: true,
+  ocultarCastellano: true,
   maxLatino: null,             // null = sin límite extra por idioma
   maxAleman: null,             // null = sin límite extra por idioma
   maxWebStreamsPerProvider: 6, // Límite por sitio (permite múltiples calidades)
@@ -333,6 +334,15 @@ async function enrichRealStreamQualities(streams, opts = {}) {
   streams.splice(0, streams.length, ...perStreamResults.flat().filter(Boolean));
 }
 
+function isPureCastellanoStream(s) {
+  const langLine = String(s?.title || '').split('\n')[1] || '';
+  const text = `${s?.language || ''} ${s?.audio || ''} ${langLine}`.toLowerCase();
+  const hasCastellano = /🇪🇸|castellano|\bcast\b|\besp\b/.test(text);
+  if (!hasCastellano) return false;
+  const hasAllowedAudio = /🇲🇽|latino|\blat\b|\bmex\b|\bdual\b|\bmulti\b|subtitulad|\bsub\b|\bvose\b|original/.test(text);
+  return !hasAllowedAudio;
+}
+
 /**
  * Filtra, ordena y limita streams directos web de forma uniforme
  */
@@ -371,6 +381,10 @@ function processAndFilterStreams(rawStreams, config, isSeries = false, isVercel 
     const titleLower = (s.title || '').toLowerCase();
     if (SERVIDORES_PAUSADOS.some(p => srvName.includes(p) || urlLower.includes(p) || titleLower.includes(p))) {
       return false; // Pausado temporalmente
+    }
+
+    if (config.ocultarCastellano !== false && isPureCastellanoStream(s)) {
+      return false;
     }
 
     const q = (s.qualityKey || '1080p').toLowerCase();

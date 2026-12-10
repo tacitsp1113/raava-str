@@ -180,6 +180,7 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
           <span class="chip" data-ir="fuentes"><i></i><b id="chip-idiomas">🇲🇽 Latino: Todos · 🇩🇪 Alemán: Opcional</b></span>
           <span class="chip" data-ir="calidad"><i></i><b id="chip-calidades">4K · 1080P · 720P</b></span>
           <span class="chip" data-ir="calidad"><i></i><span id="chip-muertos">Links muertos ocultos</span></span>
+          <span class="chip" data-ir="calidad"><i></i><span id="chip-castellano">Castellano puro oculto</span></span>
         </div>
         <div class="rejilla2">
           <div class="tarjeta mini"><div><h3>Logs en Vivo</h3><p>Revisa en tiempo real qué fuentes encontraron streams en tus búsquedas.</p><a class="enlace" href="/logs" target="_blank">Ver logs →</a></div></div>
@@ -227,12 +228,16 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
         <div class="encabezado"><h1>Calidad</h1><p>Solo te saldrán las calidades que tengas marcadas aquí.</p></div>
         <div class="tarjeta"><div class="opciones" id="lista-calidades"></div></div>
         <div class="tarjeta">
-          <h3>Filtro de compatibilidad</h3>
-          <p style="margin-bottom:14px">Descarta servidores problemáticos para evitar pantallas negras en Smart TV.</p>
+          <h3>Filtro de compatibilidad e idioma</h3>
+          <p style="margin-bottom:14px">Descarta servidores problemáticos para evitar pantallas negras en Smart TV y filtra enlaces exclusivos en Castellano.</p>
           <div class="opciones">
             <div class="opcion grande on" id="op-muertos">
               <span class="marca-op"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"></path></svg></span>
               <div><b>Ocultar links muertos y servidores con bloqueo de IP</b><small>Recomendado (Vimeos y servidores directos estables)</small></div>
+            </div>
+            <div class="opcion grande on" id="op-castellano">
+              <span class="marca-op"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"></path></svg></span>
+              <div><b>Ocultar enlaces solo en Castellano (🇪🇸)</b><small>Descarta Castellano puro; conserva Latino, Dual y Subtitulado/Original</small></div>
             </div>
           </div>
         </div>
@@ -369,6 +374,7 @@ const DEFAULT_CONFIG = {
   proveedores: [...DEFAULT_ACTIVE_TOP],
   calidades: ['4k', '1080p', '720p'],
   filtrarMuertos: true,
+  ocultarCastellano: true,
   maxLatino: null,
   maxAleman: null
 };
@@ -414,6 +420,7 @@ if (!IS_VERCEL && Array.isArray(config.proveedores)) {
   }
 }
 if (typeof config.filtrarMuertos !== 'boolean') config.filtrarMuertos = true;
+if (typeof config.ocultarCastellano !== 'boolean') config.ocultarCastellano = true;
 const normCuota = (v) => (v === null || v === undefined || v === '' ? null : (Number.isFinite(parseInt(v, 10)) && parseInt(v, 10) >= 0 ? parseInt(v, 10) : null));
 config.maxLatino = normCuota(config.maxLatino);
 config.maxAleman = normCuota(config.maxAleman);
@@ -441,7 +448,8 @@ function generarUrlManifest() {
   const payload = {
     providers: currentProvs,
     qualities: config.calidades,
-    filtrarMuertos: Boolean(config.filtrarMuertos)
+    filtrarMuertos: Boolean(config.filtrarMuertos),
+    ocultarCastellano: Boolean(config.ocultarCastellano)
   };
   if (config.maxLatino !== null && config.maxLatino !== undefined) payload.maxLatino = config.maxLatino;
   if (config.maxAleman !== null && config.maxAleman !== undefined) payload.maxAleman = config.maxAleman;
@@ -468,6 +476,9 @@ function pintarResumen() {
   }
   $('chip-calidades').textContent = config.calidades.map(c => c.toUpperCase()).join(' · ') || 'Sin calidades';
   $('chip-muertos').textContent = config.filtrarMuertos ? 'Links muertos ocultos' : 'Links muertos visibles';
+  if ($('chip-castellano')) {
+    $('chip-castellano').textContent = config.ocultarCastellano ? 'Castellano puro oculto' : 'Castellano visible';
+  }
 
   const manifestUrl = generarUrlManifest();
   $('instalar').href = manifestUrl.replace(/^https?:\\/\\//, 'stremio://');
@@ -642,6 +653,7 @@ function pintarCalidades() {
   }).join('');
 
   $('op-muertos').classList.toggle('on', config.filtrarMuertos);
+  if ($('op-castellano')) $('op-castellano').classList.toggle('on', config.ocultarCastellano);
 }
 
 $('lista-calidades').addEventListener('click', (e) => {
@@ -668,6 +680,14 @@ $('op-muertos').addEventListener('click', () => {
   pintarCalidades();
   guardar();
 });
+
+if ($('op-castellano')) {
+  $('op-castellano').addEventListener('click', () => {
+    config.ocultarCastellano = !config.ocultarCastellano;
+    pintarCalidades();
+    guardar();
+  });
+}
 
 function mostrarVista(v) {
   if (!$('v-' + v)) v = 'inicio';
