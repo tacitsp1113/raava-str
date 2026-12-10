@@ -191,9 +191,15 @@ async function resolveStreams(type, id, rawConfig, isVercel = false, relayBaseUr
 
     if (isSeries && id.includes(':')) {
       const parts = id.split(':');
-      imdbId = parts[0];
-      season = parts[1];
-      episode = parts[2];
+      if (parts[0] === 'tmdb' && parts.length >= 4) {
+        imdbId = `tmdb:${parts[1]}`;
+        season = parts[2];
+        episode = parts[3];
+      } else {
+        imdbId = parts[0];
+        season = parts[1];
+        episode = parts[2];
+      }
     }
 
     const effectiveType = type === 'anime' ? (season && episode ? 'series' : 'movie') : type;
@@ -212,17 +218,16 @@ async function resolveStreams(type, id, rawConfig, isVercel = false, relayBaseUr
 
     addLog('info', 'Scrapers', `Buscando en paralelo para "${media.title}"...`);
     // Ejecutar de forma unificada todos los proveedores activos de services/providers/
-    const collectedStreams = await taskWithTimeout(
-      fetchSuiteStreams(
-        media.tmdbId || imdbId,
-        isSeries ? 'series' : 'movie',
-        season,
-        episode,
-        isAnime,
-        config,
-        media
-      ),
-      13500
+    // fetchSuiteStreams aplica su propio presupuesto global (10.5s Vercel / 12s Render) devolviendo parciales sin perder los ya resueltos.
+    const collectedStreams = await fetchSuiteStreams(
+      media.tmdbId || imdbId,
+      isSeries ? 'series' : 'movie',
+      season,
+      episode,
+      isAnime,
+      config,
+      media,
+      { isVercel: isVercelEffective }
     );
 
     await enrichRealStreamQualities(collectedStreams, { isVercel: isVercelEffective, relayBaseUrl });

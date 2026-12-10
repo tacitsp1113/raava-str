@@ -274,11 +274,15 @@ const TORRENT_SCRAPERS = new Set(['4khdhub', 'uhdmovies', 'hdhub4u', 'showbox', 
 const TOP_PROVIDERS_SET = new Set(['pelis182', 'repelishd', 'pelispanda', 'cinecalidad', 'cuevana', 'lamovie', 'serieslan', 'hackstore', 'pelishax']);
 
 /**
- * Ejecuta de forma unificada todos los raspadores de services/providers según la configuración del usuario
+ * Ejecuta de forma unificada todos los raspadores de services/providers según la configuración del usuario,
+ * recolectando resultados conforme terminan para devolver parciales sin perder enlaces si vence el límite global.
  */
-async function fetchSuiteStreams(tmdbId, mediaType, season, episode, isAnime, userConfig = {}, media = null) {
+async function fetchSuiteStreams(tmdbId, mediaType, season, episode, isAnime, userConfig = {}, media = null, opts = {}) {
   const manifest = getManifest();
   const allScrapers = manifest.scrapers || [];
+  const isVercel = Boolean(opts.isVercel || process.env.VERCEL === '1');
+  const providerTimeoutMs = Number(opts.providerTimeoutMs) || (isVercel ? 10500 : 11000);
+  const globalTimeoutMs = Number(opts.globalTimeoutMs) || (isVercel ? 10500 : 12000);
 
   // Normalizar tipo de medio para el manifest (Stremio usa 'series', manifest usa 'tv')
   const manifestType = (mediaType === 'series' || mediaType === 'tv') ? 'tv' : 'movie';
@@ -326,22 +330,41 @@ async function fetchSuiteStreams(tmdbId, mediaType, season, episode, isAnime, us
 
   const MAX_UNIFIED_CONCURRENCY = 14;
   const scrapersToRun = targetScrapers.slice(0, MAX_UNIFIED_CONCURRENCY);
+  if (scrapersToRun.length === 0) return [];
 
   addLog('info', 'Proveedores', `Consultando ${scrapersToRun.length} fuentes activas en paralelo (${manifestType})...`);
 
-  const tasks = scrapersToRun.map((scraper) => {
-    return runProviderSafe(scraper, tmdbId, manifestType, season, episode, 12000, media, userConfig);
-  });
-
-  const settled = await Promise.allSettled(tasks);
   const results = [];
-  for (const r of settled) {
-    if (r.status === 'fulfilled' && Array.isArray(r.value)) {
-      results.push(...r.value);
-    }
-  }
+  let remaining = scrapersToRun.length;
 
-  return results;
+  return new Promise((resolve) => {
+    let resolved = false;
+    const finish = (timedOut = false) => {
+      if (resolved) return;
+      resolved = true;
+      clearTimeout(globalTimer);
+      if (timedOut) {
+        addLog('warn', 'Proveedores', `Límite global (${globalTimeoutMs}ms) alcanzado; entregando ${results.length} stream(s) parciales`);
+      }
+      resolve(results.slice());
+    };
+
+    const globalTimer = setTimeout(() => finish(true), globalTimeoutMs);
+
+    for (const scraper of scrapersToRun) {
+      runProviderSafe(scraper, tmdbId, manifestType, season, episode, providerTimeoutMs, media, userConfig)
+        .then((providerStreams) => {
+          if (!resolved && Array.isArray(providerStreams) && providerStreams.length > 0) {
+            results.push(...providerStreams);
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          remaining--;
+          if (remaining <= 0) finish(false);
+        });
+    }
+  });
 }
 
 module.exports = {
