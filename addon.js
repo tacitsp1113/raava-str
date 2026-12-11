@@ -8,33 +8,36 @@ const { inspectHlsMaster, isStreamRelayLockedUrl, fetchLeafTiktokPlaylist, encod
 
 const DEFAULT_RENDER_TOP = [
   'pelis182',
-  'repelishd',
-  'pelispanda',
   'cinecalidad',
   'cuevana',
   'lamovie',
-  'serieslan',
   'hackstore',
+  'areshd',
+  'serieslan',
   'seriesflix',
-  'lacartoons',
-  'danimados',
-  'tioanime'
+  'hdfilme',
+  'pelishax',
+  'pelisplus',
+  'repelishd',
+  'pelispanda',
+  'gnula'
 ];
 
 const DEFAULT_VERCEL_TOP = [
   'latanime',
   'katanime',
-  'animejl',
   'monoschinos',
   'henaojara',
   'animeav1',
   'lacartoons',
+  'jkanime',
+  'tioanime',
   'danimados',
   'doramasyt',
   'doramasflix',
   'mundodonghua',
-  'pelispanda',
-  'moviebox'
+  'plutotv',
+  'reydonghua'
 ];
 
 const IS_VERCEL_ENV = process.env.VERCEL === '1';
@@ -100,6 +103,7 @@ function parseConfig(raw, isVercel = false) {
   const defaultList = isVercelEffective ? DEFAULT_VERCEL_TOP : DEFAULT_RENDER_TOP;
   const fallback = {
     ...DEFAULT_CONFIG,
+    autoProviders: true,
     providers: {
       movie: [...defaultList],
       series: [...defaultList]
@@ -123,16 +127,23 @@ function parseConfig(raw, isVercel = false) {
     cfg.maxLatino = normQuota(parsed.maxLatino);
     cfg.maxAleman = normQuota(parsed.maxAleman);
 
-    if (Array.isArray(cfg.providers)) {
+    const hasExplicitList =
+      (Array.isArray(parsed.providers) && parsed.providers.length > 0) ||
+      (parsed.providers && typeof parsed.providers === 'object' && !Array.isArray(parsed.providers) &&
+        ((Array.isArray(parsed.providers.movie) && parsed.providers.movie.length > 0) ||
+         (Array.isArray(parsed.providers.series) && parsed.providers.series.length > 0)));
+    cfg.autoProviders = !hasExplicitList;
+
+    if (!hasExplicitList) {
+      cfg.providers = {
+        movie: [...defaultList],
+        series: [...defaultList]
+      };
+    } else if (Array.isArray(cfg.providers)) {
       const capped = capProvidersList(cfg.providers, isVercelEffective);
       cfg.providers = {
         movie: [...capped],
         series: [...capped]
-      };
-    } else if (!cfg.providers || typeof cfg.providers !== 'object') {
-      cfg.providers = {
-        movie: [...defaultList],
-        series: [...defaultList]
       };
     } else {
       cfg.providers = {
@@ -149,7 +160,7 @@ function parseConfig(raw, isVercel = false) {
 
 const manifest = {
   id: 'org.tacit.str',
-  version: '1.0.0',
+  version: '2.0.0',
   name: 'TACIT STR',
   description: 'Películas, series y anime en Español Latino. Streaming Web Directo HTTPS.',
   logo: 'https://raava-str-1.onrender.com/logo.png',
