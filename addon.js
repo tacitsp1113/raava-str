@@ -9,7 +9,6 @@ const { inspectHlsMaster, isStreamRelayLockedUrl, fetchLeafTiktokPlaylist, encod
 const DEFAULT_RENDER_TOP = [
   'pelis182',
   'repelishd',
-  'pelispanda',
   'cinecalidad',
   'cuevana',
   'lamovie',
@@ -33,7 +32,6 @@ const DEFAULT_VERCEL_TOP = [
   'doramasyt',
   'doramasflix',
   'mundodonghua',
-  'pelispanda',
   'moviebox'
 ];
 
