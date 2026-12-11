@@ -139,7 +139,7 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
   <aside id="menu">
     <div class="marca"><img src="/logo.png" alt="TACIT STR"><b>TACIT STR</b></div>
     <button class="item activo" data-vista="inicio"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"></path><path d="M5 10v10h14V10"></path></svg></span>Inicio</button>
-    <button class="item" data-vista="fuentes"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></span>Sitios<span class="num" id="num-fuentes">Auto</span></button>
+    <button class="item" data-vista="fuentes"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></span>Sitios<span class="num" id="num-fuentes">12/14</span></button>
     <button class="item" data-vista="calidad"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M7 15V9l3 3 3-3v6M17 9v6"></path></svg></span>Calidad<span class="num" id="num-calidad">3</span></button>
     <div class="seccion-menu">Herramientas</div>
     <a class="item" href="/status" target="_blank"><span class="ico"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></span>Estado Servidores</a>
@@ -147,7 +147,7 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
 
     <div class="pie-menu">
       <b>TACIT STR</b>
-      <span>${baseUrl.includes('vercel.app') ? 'v2.0.0 · Servidor Vercel ⚡' : (baseUrl.includes('onrender.com') ? 'v2.0.0 · Servidor Render ☁️' : 'v2.0.0 · Addon Latino')}</span>
+      <span>${baseUrl.includes('vercel.app') ? 'v2.0 · Servidor Vercel ⚡' : (baseUrl.includes('onrender.com') ? 'v2.0 · Servidor Render ☁️' : 'v2.0 · Addon Latino')}</span>
     </div>
   </aside>
 
@@ -176,7 +176,7 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
           </div>
         </div>
         <div class="chips">
-          <span class="chip" data-ir="fuentes"><i></i><b id="chip-sitios">Modo Automático (14 recomendadas del servidor)</b></span>
+          <span class="chip" data-ir="fuentes"><i></i><b id="chip-sitios">12 de 14 fuentes (⭐ Recomendadas)</b></span>
           <span class="chip" data-ir="fuentes"><i></i><b id="chip-idiomas">🇲🇽 Latino: Todos · 🇩🇪 Alemán: Opcional</b></span>
           <span class="chip" data-ir="calidad"><i></i><b id="chip-calidades">4K · 1080P · 720P</b></span>
           <span class="chip" data-ir="calidad"><i></i><span id="chip-muertos">Links muertos ocultos</span></span>
@@ -190,8 +190,8 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
 
       <!-- VISTA FUENTES / SITIOS -->
       <section class="vista" id="v-fuentes">
-        <div class="encabezado"><h1>Sitios</h1><p>Si dejas esta sección vacía (<b>Modo Automático</b>, recomendado), el addon usa automáticamente las 14 fuentes optimizadas y se actualiza solo desde el servidor sin que tengas que reinstalar. Solo marca sitios aquí si deseas personalizar manualmente tu propia lista (hasta 14).</p></div>
-        <div class="aviso"><span>ⓘ</span><div>Todos los raspadores entregan streaming directo HTTPS bajo el nombre <b>${baseUrl.includes('vercel.app') ? 'TACIT ANIME' : 'TACIT CINEMA'}</b>. Las etiquetas <b>TOP #N</b> sirven como guía de los sitios activos recomendados. El apartado <b>🇩🇪 Alemán (GerDub)</b> se incluye en Automático de Render salvo que lo ocultes con su cuota o armes una lista manual sin él.</div></div>
+        <div class="encabezado"><h1>Sitios</h1><p>Selecciona hasta 14 fuentes activas entre Latino y Alemán. El orden en el que las selecciones define su prioridad en Stremio (la fuente con Prioridad #1 aparecerá primero en tus resultados).</p></div>
+        <div class="aviso"><span>ⓘ</span><div>Todos los raspadores entregan streaming directo HTTPS bajo el nombre <b>${baseUrl.includes('vercel.app') ? 'TACIT ANIME' : 'TACIT CINEMA'}</b>. El apartado <b>🇩🇪 Alemán (GerDub)</b> es opcional: no se activa solo a menos que tú lo elijas aquí abajo. Las insignias <b>Prioridad #N</b> indican tu orden de preferencia.</div></div>
         <div class="aviso-iplock">
           <div><b>🔒 Bloqueo IP / Cloud (qué NO podemos pasar en Render ni Vercel):</b></div>
           <div style="margin-top:4px;">• <b>Servidores de video bloqueados en la nube:</b> <b>Fastream</b>, <b>Dropload</b> (dropcdn), <b>Doodstream</b>, <b>Nupload</b> (nupload.my/watch) y <b>LuluStream</b> atan el enlace a la IP del servidor (error 403 en tu TV/teléfono); <b>Netu / Waaw / HQQ</b> exige hCaptcha + reCAPTCHA v3; y <b>OkRu</b> firma <code>srcIp</code> + Chrome UA.</div>
@@ -216,9 +216,9 @@ function renderConfigPage(initialConfig = null, baseUrl = '') {
           </div>
         </div>
         <div style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;align-items:center;">
-          <button class="btn btn-claro" id="btn-solo-top" style="font-size:13px;padding:8px 14px;">${baseUrl.includes('vercel.app') ? '⚡ Cargar lista TOP manual (Vercel)' : '⭐ Cargar lista TOP manual (Render)'}</button>
-          <button class="btn btn-claro" id="btn-desactivar-todas" style="font-size:13px;padding:8px 14px;">Volver a Automático (Vaciar)</button>
-          <span style="font-size:13px;color:var(--suave);margin-left:auto;" id="lbl-cupo">Modo: <b>Automático (14 del servidor)</b></span>
+          <button class="btn btn-claro" id="btn-solo-top" style="font-size:13px;padding:8px 14px;">${baseUrl.includes('vercel.app') ? '⚡ Activar las fuentes TOP de Vercel' : '⭐ Activar las fuentes TOP de Render (Latino)'}</button>
+          <button class="btn btn-claro" id="btn-desactivar-todas" style="font-size:13px;padding:8px 14px;">Desactivar todas</button>
+          <span style="font-size:13px;color:var(--suave);margin-left:auto;" id="lbl-cupo">Cupo: <b>12 de 14</b></span>
         </div>
         <div id="lista-fuentes"></div>
       </section>
@@ -337,36 +337,33 @@ const IS_VERCEL = BASE_URL.includes('vercel.app');
 
 const DEFAULT_RENDER_TOP = [
   'pelis182',
+  'repelishd',
+  'pelispanda',
   'cinecalidad',
   'cuevana',
   'lamovie',
-  'hackstore',
-  'areshd',
   'serieslan',
+  'hackstore',
   'seriesflix',
-  'hdfilme',
-  'pelishax',
-  'pelisplus',
-  'repelishd',
-  'pelispanda',
-  'gnula'
+  'lacartoons',
+  'danimados',
+  'tioanime'
 ];
 
 const DEFAULT_VERCEL_TOP = [
   'latanime',
   'katanime',
+  'animejl',
   'monoschinos',
   'henaojara',
   'animeav1',
   'lacartoons',
-  'jkanime',
-  'tioanime',
   'danimados',
   'doramasyt',
   'doramasflix',
   'mundodonghua',
-  'plutotv',
-  'reydonghua'
+  'pelispanda',
+  'moviebox'
 ];
 
 const DEFAULT_ACTIVE_TOP = IS_VERCEL ? [...DEFAULT_VERCEL_TOP] : [...DEFAULT_RENDER_TOP];
@@ -374,7 +371,7 @@ const DEFAULT_ACTIVE_TOP = IS_VERCEL ? [...DEFAULT_VERCEL_TOP] : [...DEFAULT_REN
 const MAX_FUENTES = 14;
 
 const DEFAULT_CONFIG = {
-  proveedores: [],
+  proveedores: [...DEFAULT_ACTIVE_TOP],
   calidades: ['4k', '1080p', '720p'],
   filtrarMuertos: true,
   ocultarCastellano: true,
@@ -384,10 +381,10 @@ const DEFAULT_CONFIG = {
 
 let config = { ...DEFAULT_CONFIG };
 
-// Inicializar desde props o localStorage (clave v2 para iniciar en Modo Automático vacío por defecto)
+// Inicializar desde props o localStorage
 ${initialConfig ? `config = ${JSON.stringify(initialConfig)};` : `
 try {
-  const saved = localStorage.getItem('tacit_config_v2');
+  const saved = localStorage.getItem('tacit_config');
   if (saved) {
     const parsed = JSON.parse(saved);
     if (parsed) config = { ...config, ...parsed };
@@ -402,18 +399,22 @@ if (!Array.isArray(config.calidades)) {
 }
 config.qualities = config.calidades;
 
-if (config.autoProviders) {
-  config.proveedores = [];
-} else if (!Array.isArray(config.proveedores)) {
+if (!Array.isArray(config.proveedores)) {
   if (Array.isArray(config.providers)) config.proveedores = [...config.providers];
   else if (config.providers && Array.isArray(config.providers.movie)) config.proveedores = [...config.providers.movie];
-  else config.proveedores = [];
+  else config.proveedores = [...DEFAULT_ACTIVE_TOP];
 }
 config.providers = config.proveedores;
-if (!IS_VERCEL && Array.isArray(config.proveedores) && config.proveedores.length > 0) {
+if (!IS_VERCEL && Array.isArray(config.proveedores)) {
   const DOMINIOS_CAIDOS = new Set(['peliculasflix', 'pelisgo']);
+  const BLOQUEADOS_RENDER = new Set(['allcalidad', 'allpeliculasse', 'pelispedia', 'seriesmetro', 'pelisplus', 'peliculasflix', 'pelisgo']);
   const limpiados = config.proveedores.filter(id => !DOMINIOS_CAIDOS.has(id));
-  if (limpiados.length !== config.proveedores.length) {
+  const eraTopViejo = !limpiados.includes('serieslan') && limpiados.some(id => BLOQUEADOS_RENDER.has(id));
+  if (eraTopViejo) {
+    config.proveedores = [...DEFAULT_ACTIVE_TOP];
+    config.providers = config.proveedores;
+    try { localStorage.setItem('tacit_config', JSON.stringify(config)); } catch (_) {}
+  } else if (limpiados.length !== config.proveedores.length) {
     config.proveedores = limpiados;
     config.providers = config.proveedores;
   }
@@ -439,21 +440,17 @@ const activos = () => {
   if (Array.isArray(config.proveedores)) {
     return config.proveedores.slice(0, MAX_FUENTES);
   }
-  return [];
+  return [...DEFAULT_ACTIVE_TOP];
 };
 
 function generarUrlManifest() {
   const currentProvs = activos();
   const payload = {
+    providers: currentProvs,
     qualities: config.calidades,
     filtrarMuertos: Boolean(config.filtrarMuertos),
     ocultarCastellano: Boolean(config.ocultarCastellano)
   };
-  // Solo fijar providers en la URL si el usuario seleccionó sitios manualmente;
-  // si está vacío (Modo Automático), el servidor aplica la lista actualizada desde GitHub.
-  if (currentProvs.length > 0) {
-    payload.providers = currentProvs;
-  }
   if (config.maxLatino !== null && config.maxLatino !== undefined) payload.maxLatino = config.maxLatino;
   if (config.maxAleman !== null && config.maxAleman !== undefined) payload.maxAleman = config.maxAleman;
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
@@ -463,25 +460,19 @@ function generarUrlManifest() {
 function pintarResumen() {
   const current = activos();
   const n = current.length;
-  const isAuto = n === 0;
-  const effectiveList = isAuto ? DEFAULT_ACTIVE_TOP : current;
-  const esDefault = !isAuto && n === DEFAULT_ACTIVE_TOP.length && DEFAULT_ACTIVE_TOP.every(id => current.includes(id));
+  const esDefault = n === DEFAULT_ACTIVE_TOP.length && DEFAULT_ACTIVE_TOP.every(id => current.includes(id));
 
-  $('num-fuentes').textContent = isAuto ? 'Auto' : (n + '/' + MAX_FUENTES);
+  $('num-fuentes').textContent = n + '/' + MAX_FUENTES;
   $('num-calidad').textContent = config.calidades.length;
-  $('chip-sitios').textContent = isAuto
-    ? ('Modo Automático (' + DEFAULT_ACTIVE_TOP.length + ' del servidor)')
-    : (n + ' de ' + MAX_FUENTES + ' fuentes' + (esDefault ? ' (⭐ TOP manual)' : ' (Manual)'));
+  $('chip-sitios').textContent = n + ' de ' + MAX_FUENTES + ' fuentes' + (esDefault ? ' (⭐ Recomendadas)' : '');
   if ($('chip-idiomas')) {
-    const lblDeAct = effectiveList.filter(id => id === 'hdfilme').length;
+    const lblDeAct = current.filter(id => id === 'hdfilme').length;
     const txtLat = config.maxLatino === null ? 'Todos' : (config.maxLatino === 0 ? 'Oculto' : 'Máx. ' + config.maxLatino);
     const txtDe = !lblDeAct ? 'Desactivado' : (config.maxAleman === null ? 'Todos (' + lblDeAct + ' fuentes)' : (config.maxAleman === 0 ? 'Oculto' : 'Máx. ' + config.maxAleman));
     $('chip-idiomas').textContent = '🇲🇽 Latino: ' + txtLat + ' · 🇩🇪 Alemán: ' + txtDe;
   }
   if ($('lbl-cupo')) {
-    $('lbl-cupo').innerHTML = isAuto
-      ? 'Modo: <b style="color:#38bdf8;">Automático (' + DEFAULT_ACTIVE_TOP.length + ' del servidor)</b>'
-      : ('Cupo manual: <b>' + n + ' de ' + MAX_FUENTES + '</b>' + (n >= MAX_FUENTES ? ' <span style="color:#38bdf8;">(Lleno)</span>' : ''));
+    $('lbl-cupo').innerHTML = 'Cupo: <b>' + n + ' de ' + MAX_FUENTES + '</b>' + (n >= MAX_FUENTES ? ' <span style="color:#38bdf8;">(Lleno)</span>' : '');
   }
   $('chip-calidades').textContent = config.calidades.map(c => c.toUpperCase()).join(' · ') || 'Sin calidades';
   $('chip-muertos').textContent = config.filtrarMuertos ? 'Links muertos ocultos' : 'Links muertos visibles';
@@ -499,7 +490,7 @@ function pintarResumen() {
 
 function guardar() {
   try {
-    localStorage.setItem('tacit_config_v2', JSON.stringify(config));
+    localStorage.setItem('tacit_config', JSON.stringify(config));
   } catch (_) {}
   pintarResumen();
 }
@@ -511,7 +502,7 @@ const ACRONIMOS = {
   doramasflix: 'DF', doramasyt: 'DY', mundodonghua: 'MD', reydonghua: 'RD', donghualife: 'DL',
   jkanime: 'JK', latanime: 'LA', katanime: 'KA', animejl: 'AJ', monoschinos: 'MC',
   henaojara: 'HJ', animeav1: 'AV', moviebox: 'MB', serieslan: 'SL',
-  hdfilme: 'HF', areshd: 'AH', gnula: 'GN', plutotv: 'PT'
+  hdfilme: 'HF'
 };
 
 const OPCIONES_CUOTA = [
@@ -649,7 +640,7 @@ if (btnDesactivarTodas) {
     config.proveedores = [];
     pintarFuentes();
     guardar();
-    toast('Modo Automático activado (controlado desde el servidor)');
+    toast('Desactivadas todas las fuentes');
   });
 }
 

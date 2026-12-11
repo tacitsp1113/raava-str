@@ -102,9 +102,7 @@ app.get('/:configuration/manifest.json', (req, res) => {
   const config = parseConfig(req.params.configuration, isVercel);
 
   const activeProvs = (config.providers?.movie || config.providers?.series || []);
-  const provInfo = config.autoProviders
-    ? `Automático · ${activeProvs.length} fuentes`
-    : `${activeProvs.length} fuentes activas`;
+  const provInfo = `${activeProvs.length} fuentes activas`;
   const qInfo = (config.qualities || ['1080p']).map(q => q.toUpperCase()).join(' · ');
   const streamInfo = `máx ${config.maxTotalWebStreams || 25} streams`;
 
@@ -164,9 +162,7 @@ function handleConfigPage(req, res) {
   const host = req.get('host');
   const protocol = req.headers['x-forwarded-proto'] || req.protocol;
   const baseUrl = `${protocol}://${host}`;
-  const initialConfig = req.params && req.params.configuration
-    ? parseConfig(req.params.configuration, checkIsVercel(req))
-    : null;
+  const initialConfig = req.params && req.params.configuration ? parseConfig(req.params.configuration) : null;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
   res.setHeader('Pragma', 'no-cache');

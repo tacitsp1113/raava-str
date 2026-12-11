@@ -115,7 +115,7 @@ function extractPlayerEntries(html) {
   });
 
   const entries = [];
-  const lists = $('ul.TbVideoNv').filter((_, ul) => $(ul).find('li.pres[data-tr]').length > 0);
+  const lists = $('ul.TbVideoNv.nav.nav-tabs');
   lists.each((idx, ul) => {
     const audio = tabLangs[idx] || 'latino';
     $(ul).find('li.pres[data-tr]').each((_, li) => {

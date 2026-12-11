@@ -212,33 +212,6 @@ async function isStreamAlive(url, headers = {}, timeoutMs = 2000) {
         if (isM3u8) {
             const cachedText = getValidCache(m3u8Cache, url);
             if (cachedText) return true;
-        } else {
-            // Para archivos directos (.mp4, etc.), evitar descargar el cuerpo entero en memoria
-            try {
-                await axios.head(url, {
-                    headers: { 'User-Agent': DEFAULT_UA, ...headers },
-                    timeout: timeoutMs,
-                    maxRedirects: 3,
-                    validateStatus: (s) => s >= 200 && s < 400
-                });
-                return true;
-            } catch (headErr) {
-                const status = headErr.response?.status;
-                if (status === 404 || status === 410 || status === 502) return false;
-                if (status !== 405 && status !== 403 && status !== 400) return true;
-                // Fallback ligero por stream (aborta al recibir encabezados sin bajar el video)
-                const streamRes = await axios.get(url, {
-                    headers: { 'User-Agent': DEFAULT_UA, Range: 'bytes=0-1023', ...headers },
-                    timeout: timeoutMs,
-                    maxRedirects: 3,
-                    responseType: 'stream',
-                    validateStatus: (s) => s >= 200 && s < 400
-                });
-                if (streamRes.data && typeof streamRes.data.destroy === 'function') {
-                    streamRes.data.destroy();
-                }
-                return true;
-            }
         }
 
         const res = await axios.get(url, {

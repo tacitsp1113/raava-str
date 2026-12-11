@@ -16,15 +16,7 @@ const FILEMOON_RE = /filemoon|byse|moonplayer|kerapoxy|f16px|filemooon|1azayf|sm
 const GOODSTREAM_RE = /goodstream/i;
 const RPMVID_RE = /rpmvid|rpmplay|rpmshare|upns\.|vidstack|cubeembed|uns\.bio|p2pplay|4meplayer|p2pstream|strp2p/i;
 const OKRU_RE = /ok\.ru|odnoklassniki/i;
-const MP4UPLOAD_RE = /mp4upload/i;
-const UQLOAD_RE = /uqload|uqloads/i;
-const YOURUPLOAD_RE = /yourupload/i;
-const PIXELDRAIN_RE = /pixeldrain/i;
-const SENDVID_RE = /sendvid/i;
-const DAILYMOTION_RE = /dailymotion|dai\.ly/i;
-const MEDIAFIRE_RE = /mediafire\.com/i;
-const VIDMOLY_RE = /vidmoly/i;
-const UNSUPPORTED_HOST_RE = /youtube\.com|youtu\.be|waaw\.to|hqq\.tv|hqq\.to|netu\.|streamtape|strtape|stape|mixdrop|mxdrop|mega\.nz|terabox|krakenfiles|1fichier|nitroflare|rapidgator/i;
+const UNSUPPORTED_HOST_RE = /youtube\.com|youtu\.be|waaw\.to|hqq\.tv|hqq\.to|netu\.|streamtape|strtape|stape|mixdrop|mxdrop|uqload|mp4upload|mega\.nz|terabox/i;
 
 function detectServerLabel(url = '') {
   if (VIMEOS_RE.test(url)) return 'Vimeos';
@@ -35,14 +27,6 @@ function detectServerLabel(url = '') {
   if (GOODSTREAM_RE.test(url)) return 'GoodStream';
   if (RPMVID_RE.test(url)) return 'Rpmvid';
   if (OKRU_RE.test(url)) return 'OkRu';
-  if (MP4UPLOAD_RE.test(url)) return 'Mp4Upload';
-  if (UQLOAD_RE.test(url)) return 'Uqload';
-  if (YOURUPLOAD_RE.test(url)) return 'YourUpload';
-  if (PIXELDRAIN_RE.test(url)) return 'Pixeldrain';
-  if (SENDVID_RE.test(url)) return 'Sendvid';
-  if (DAILYMOTION_RE.test(url)) return 'Dailymotion';
-  if (MEDIAFIRE_RE.test(url)) return 'Mediafire';
-  if (VIDMOLY_RE.test(url)) return 'VidMoly';
   return 'Directo';
 }
 
@@ -157,177 +141,6 @@ async function resolveRpmvid(url, referer = '') {
   }
 }
 
-async function resolveMp4Upload(url, referer = '') {
-  try {
-    const embedUrl = /embed-/i.test(url) ? url : url.replace(/mp4upload\.com\/(?!embed-)/i, 'mp4upload.com/embed-');
-    const finalEmbed = embedUrl.endsWith('.html') ? embedUrl : `${embedUrl}.html`;
-    const origin = new URL(finalEmbed).origin;
-    const res = await axios.get(finalEmbed, {
-      headers: { 'User-Agent': USER_AGENT, Referer: referer || `${origin}/` },
-      timeout: 5000
-    });
-    const html = String(res.data || '');
-    const m =
-      html.match(/<video[^>]+src=["']([^"']+\.mp4[^"']*)["']/i) ||
-      html.match(/player\.src\(\s*["']([^"']+\.mp4[^"']*)["']/i) ||
-      html.match(/(?:src|file)\s*:\s*["']([^"']+\.mp4[^"']*)["']/i) ||
-      html.match(/<source[^>]+src=["']([^"']+\.mp4[^"']*)["']/i) ||
-      html.match(/https?:\/\/[^"'\s<>]+\.mp4(?:[?#][^"'\s<>]*)?/i);
-    if (!m) return null;
-    const qMatch = html.match(/\b(1080|720|480)p\b/i);
-    return {
-      url: new URL(m[1], finalEmbed).href,
-      quality: qMatch ? `${qMatch[1]}p` : '720p',
-      format: 'mp4',
-      headers: { 'User-Agent': USER_AGENT, Referer: `${origin}/` }
-    };
-  } catch (_) {
-    return null;
-  }
-}
-
-async function resolveUqload(url, referer = '') {
-  try {
-    const normalized = String(url).replace('https://uqload.to', 'https://uqload.co').replace('http://uqload.to', 'https://uqload.co');
-    const embedUrl = /embed-/i.test(normalized)
-      ? normalized
-      : normalized.replace(/\.(?:com|co|io|net|ws|to|cx|bz)\/(?!embed-)/i, (s) => `${s}embed-`);
-    const origin = new URL(embedUrl).origin;
-    const res = await axios.get(embedUrl, {
-      headers: { 'User-Agent': USER_AGENT, Referer: referer || embedUrl },
-      timeout: 5500
-    });
-    const html = String(res.data || '');
-    const m = html.match(/sources\s*:\s*\[\s*["']([^"']+)["']/i);
-    if (!m) return null;
-    const qMatch = html.match(/(\d{3,4})x(\d{3,4})/) || html.match(/\b(1080|720|480|360)p\b/i);
-    const quality = qMatch ? (qMatch[2] ? `${Number(qMatch[2]) >= 700 ? '720p' : '480p'}` : `${qMatch[1]}p`) : '480p';
-    return {
-      url: m[1],
-      quality,
-      format: m[1].includes('.m3u8') ? 'hls' : 'mp4',
-      headers: { 'User-Agent': USER_AGENT, Referer: `${origin}/` }
-    };
-  } catch (_) {
-    return null;
-  }
-}
-
-async function resolveYourupload(url) {
-  try {
-    const embedUrl = String(url).replace('/watch/', '/embed/');
-    const res = await axios.get(embedUrl, {
-      headers: { 'User-Agent': USER_AGENT, Referer: 'https://www.yourupload.com/' },
-      timeout: 5000
-    });
-    const html = String(res.data || '');
-    const m =
-      html.match(/file\s*:\s*['"]([^'"]+)['"]/i) ||
-      html.match(/property=["']og:video["'][^>]+content=["']([^"']+)["']/i);
-    if (!m) return null;
-    return {
-      url: new URL(m[1], embedUrl).href,
-      quality: '720p',
-      format: 'mp4',
-      headers: { 'User-Agent': USER_AGENT, Referer: 'https://www.yourupload.com/' }
-    };
-  } catch (_) {
-    return null;
-  }
-}
-
-async function resolvePixeldrain(url) {
-  const m = String(url || '').match(/\/(?:u|l|api\/file)\/([\w-]+)/);
-  if (!m) return null;
-  return {
-    url: `https://pixeldrain.com/api/file/${m[1]}?download`,
-    quality: '1080p',
-    format: 'mp4',
-    headers: { 'User-Agent': USER_AGENT }
-  };
-}
-
-async function resolveSendvid(url) {
-  try {
-    const res = await axios.get(url, { headers: { 'User-Agent': USER_AGENT }, timeout: 5000 });
-    const html = String(res.data || '');
-    const m =
-      html.match(/property=["']og:video(?::secure_url)?["'][^>]+content=["']([^"']+)["']/i) ||
-      html.match(/<source[^>]+src=["']([^"']+)["']/i);
-    if (!m) return null;
-    return {
-      url: m[1],
-      quality: '720p',
-      format: 'mp4',
-      headers: { 'User-Agent': USER_AGENT, Referer: url }
-    };
-  } catch (_) {
-    return null;
-  }
-}
-
-async function resolveDailymotion(url) {
-  try {
-    const id = (String(url).match(/(?:video\/|video=|dai\.ly\/)([a-z0-9]+)/i) || [])[1];
-    if (!id) return null;
-    const res = await axios.get(`https://www.dailymotion.com/player/metadata/video/${id}`, {
-      headers: { 'User-Agent': USER_AGENT },
-      timeout: 5000
-    });
-    const auto = res.data?.qualities?.auto?.[0];
-    if (!auto?.url) return null;
-    return {
-      url: auto.url,
-      quality: '720p',
-      format: 'hls',
-      headers: { 'User-Agent': USER_AGENT }
-    };
-  } catch (_) {
-    return null;
-  }
-}
-
-async function resolveMediafire(url) {
-  try {
-    const res = await axios.get(url, { headers: { 'User-Agent': USER_AGENT }, timeout: 5000 });
-    const html = String(res.data || '');
-    const m =
-      html.match(/id=["']downloadButton["'][^>]+href=["']([^"']+)["']/i) ||
-      html.match(/href=["'](https?:\/\/download\d+\.mediafire\.com\/[^"']+)["']/i);
-    if (!m) return null;
-    return {
-      url: m[1],
-      quality: '720p',
-      format: 'mp4',
-      headers: { 'User-Agent': USER_AGENT }
-    };
-  } catch (_) {
-    return null;
-  }
-}
-
-async function resolveVidmoly(url) {
-  try {
-    const res = await axios.get(url, { headers: { 'User-Agent': USER_AGENT, Referer: 'https://vidmoly.me/' }, timeout: 5000 });
-    let html = String(res.data || '');
-    const iframe = html.match(/<iframe[^>]+src=["']([^"']*(?:embed-|vidmoly\.biz)[^"']*)["']/i);
-    if (iframe) {
-      const r2 = await axios.get(new URL(iframe[1], url).href, { headers: { 'User-Agent': USER_AGENT, Referer: url }, timeout: 5000 });
-      html = String(r2.data || '');
-    }
-    const m = html.match(/file\s*:\s*["']([^"']+\.m3u8[^"']*)["']/i);
-    if (!m) return null;
-    return {
-      url: m[1],
-      quality: '720p',
-      format: 'hls',
-      headers: { 'User-Agent': USER_AGENT, Referer: 'https://vidmoly.me/' }
-    };
-  } catch (_) {
-    return null;
-  }
-}
-
 /**
  * Resolves any supported embed URL using the shared modular extractors,
  * verifies liveness with isStreamAlive, and inspects real HLS resolution.
@@ -362,22 +175,6 @@ async function resolveEmbed(url, opts = {}) {
     resolved = await withTimeout(resolveRpmvid(url, referer), 6500);
   } else if (isOkRu) {
     resolved = await withTimeout(resolveOkRu(url), 5500);
-  } else if (MP4UPLOAD_RE.test(url)) {
-    resolved = await withTimeout(resolveMp4Upload(url, referer), 6000);
-  } else if (UQLOAD_RE.test(url)) {
-    resolved = await withTimeout(resolveUqload(url, referer), 6500);
-  } else if (YOURUPLOAD_RE.test(url)) {
-    resolved = await withTimeout(resolveYourupload(url), 6000);
-  } else if (PIXELDRAIN_RE.test(url)) {
-    resolved = await resolvePixeldrain(url);
-  } else if (SENDVID_RE.test(url)) {
-    resolved = await withTimeout(resolveSendvid(url), 6000);
-  } else if (DAILYMOTION_RE.test(url)) {
-    resolved = await withTimeout(resolveDailymotion(url), 6000);
-  } else if (MEDIAFIRE_RE.test(url)) {
-    resolved = await withTimeout(resolveMediafire(url), 6000);
-  } else if (VIDMOLY_RE.test(url)) {
-    resolved = await withTimeout(resolveVidmoly(url), 6000);
   } else if (/\.(m3u8|mp4)(\?|$)/i.test(url)) {
     resolved = {
       url,
@@ -503,13 +300,5 @@ module.exports = {
   resolveOkRu,
   resolveRpmvid,
   resolveGoodstream,
-  resolveMp4Upload,
-  resolveUqload,
-  resolveYourupload,
-  resolvePixeldrain,
-  resolveSendvid,
-  resolveDailymotion,
-  resolveMediafire,
-  resolveVidmoly,
   detectServerLabel
 };
